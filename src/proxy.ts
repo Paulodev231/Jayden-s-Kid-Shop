@@ -38,7 +38,7 @@ async function adminGate(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
     return new NextResponse(
-      "Admin unavailable: Supabase is not connected yet. Add the environment variables (README, step 5) and redeploy.",
+      "Admin unavailable: Supabase is not connected yet. Add the environment variables (README, step 9) and redeploy.",
       { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
     );
   }

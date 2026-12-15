@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local screenshots
 /.screens
+
+# Supabase CLI scratch files
+/supabase/.temp

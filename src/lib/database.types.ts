@@ -1,5 +1,4 @@
 // GENERATED from supabase/schema.sql - do not edit by hand.
-// Regenerate: npm run db:types (see README, "For developers").
 
 export type Json =
   | string
@@ -552,6 +551,11 @@ export type Database = {
         Returns: number;
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      save_product: { Args: { p: Json }; Returns: Json };
+      set_positions: {
+        Args: { p_ids: string[]; p_table: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

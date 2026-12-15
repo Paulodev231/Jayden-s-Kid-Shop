@@ -87,3 +87,53 @@ select order_number, status, cancel_reason, cancelled_at is not null as stamped 
 select stock as stock_after_restock from product_variants where id='40000000-0000-0000-0000-000000000001';
 \echo '--- T16 cancelled is final'
 update orders set status='awaiting_payment' where order_number=1003;
+
+-- ============================================================================
+-- Admin helpers
+-- ============================================================================
+\echo '--- T17 save_product as NON-admin (expect not_admin)'
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000a1","slug":"x","name_fr":"x","size_group_id":"10000000-0000-0000-0000-000000000001","price":1000}');
+reset role;
+
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\echo '--- T18 create product with slug clash (robe-rose exists -> robe-rose-2), 2 sizes, 2 photos'
+select public.save_product('{
+  "id":"30000000-0000-0000-0000-0000000000a1","slug":"robe-rose","name_fr":"Robe rose bis","name_en":"Pink dress","size_group_id":"10000000-0000-0000-0000-000000000001","price":12500,"is_active":true,"badge":"new",
+  "stock":[{"size_option_id":"20000000-0000-0000-0000-000000000003","stock":4},{"size_option_id":"20000000-0000-0000-0000-000000000010","stock":0}],
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000a1/a.webp","width":1200,"height":1600},{"storage_path":"products/30000000-0000-0000-0000-0000000000a1/b.webp","width":1200,"height":1600}]
+}') ->> 'slug' as new_slug;
+select so.label_fr, pv.stock from product_variants pv join size_options so on so.id = pv.size_option_id where product_id='30000000-0000-0000-0000-0000000000a1' order by so.position;
+select storage_path, position from product_images where product_id='30000000-0000-0000-0000-0000000000a1' order by position;
+reset role;
+
+\echo '--- T19 a customer buys 1 while the form is open (stock 4 -> 3)'
+update product_variants set stock = 3 where product_id='30000000-0000-0000-0000-0000000000a1' and size_option_id='20000000-0000-0000-0000-000000000003';
+
+set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+\echo '--- T20 owner saves: stock 4 -> 6 (+2) based on original 4; photo b removed, c added, order c,a. Expect 3+2 = 5, removed b'
+select public.save_product('{
+  "id":"30000000-0000-0000-0000-0000000000a1","name_fr":"Robe rose bis","size_group_id":"10000000-0000-0000-0000-000000000001","price":13000,"is_active":true,
+  "stock":[{"size_option_id":"20000000-0000-0000-0000-000000000003","stock":6,"original":4},{"size_option_id":"20000000-0000-0000-0000-000000000010","stock":2,"original":0}],
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000a1/c.webp"},{"storage_path":"products/30000000-0000-0000-0000-0000000000a1/a.webp"}]
+}') -> 'removed_paths' as removed;
+select so.label_fr, pv.stock from product_variants pv join size_options so on so.id = pv.size_option_id where product_id='30000000-0000-0000-0000-0000000000a1' order by so.position;
+select storage_path, position from product_images where product_id='30000000-0000-0000-0000-0000000000a1' order by position;
+select slug, price, badge from products where id='30000000-0000-0000-0000-0000000000a1';
+
+\echo '--- T21 photo path in ANOTHER product folder (expect invalid_image_path)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000a1","name_fr":"x","size_group_id":"10000000-0000-0000-0000-000000000001","price":1000,
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-000000000001/stolen.webp"}]}');
+\echo '--- T22 size from a different group (expect size_option_not_in_product_size_group)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000a1","name_fr":"x","size_group_id":"10000000-0000-0000-0000-000000000001","price":1000,
+  "stock":[{"size_option_id":"20000000-0000-0000-0000-000000000099","stock":1}]}');
+\echo '--- T23 set_positions: reverse size options (expect 10-11 ans first)'
+select public.set_positions('size_options', array['20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000003']::uuid[]);
+select label_fr, position from size_options where size_group_id='10000000-0000-0000-0000-000000000001' order by position;
+\echo '--- T24 set_positions on orders (expect invalid_table)'
+select public.set_positions('orders', array[]::uuid[]);
+reset role;
+\echo '--- T25 anon cannot call save_product (expect permission denied)'
+set role anon;
+select public.save_product('{}');
+reset role;

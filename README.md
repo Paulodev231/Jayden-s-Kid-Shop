@@ -4,8 +4,15 @@ The online shop for Jayden's Kids Shop, Carrefour Jouvence, Yaoundé.
 Customers order from their phone and pay by Mobile Money; the owner checks
 the money arrived and manages everything from an admin app on her phone.
 
-**Where we are:** the public site shows a "coming soon" page, and the admin
-login works. Product management is the next build step.
+**Where we are:** the public site still shows a "coming soon" page. The
+admin is ready for setting up the shop: Mobile Money details, delivery zones,
+sizes, categories and products with photos (step 12). The shop pages
+customers will browse are the next build step.
+
+> **Already set up before?** Two things to do after this update:
+> 1. Code is already on `main` (step 1 is done for you this time).
+> 2. **Run `supabase/schema.sql` again** (step 3). It adds what the product
+>    screens need and is safe to run on a database that already has it.
 
 ---
 
@@ -87,6 +94,9 @@ storage.
    **Run this query**.
 
 ✅ **It worked if** the bottom panel says **Success. No rows returned**.
+
+**When an update says "run schema.sql again"**, do this same step with the
+new file. It never deletes your products, orders or settings.
 
 ---
 
@@ -224,6 +234,38 @@ coming-soon page. Click it: your shop is live at an address like
    You should land on **Today**, with order counts and a **Shop setup**
    checklist.
 
+---
+
+## Step 12: Set up the shop (in the admin, on the phone)
+
+The **Today** screen shows a **Shop setup** checklist; tap any item to go
+straight to it. In this order:
+
+1. **More → Settings.** Enter the **MTN MoMo number** that receives payments
+   and the **name on that account**, exactly as customers see it when they
+   send money. Leave **Orange Money** empty until there is a number: the shop
+   only shows networks that have one. Check the address and phone numbers,
+   choose when unpaid orders are cancelled, then tap **Save**.
+2. **More → Delivery zones.** Add each area you deliver to, with its fee
+   (type `0` for free) and how long it takes.
+3. **Sizes.** Tap **New size group** (for example *Enfants 3–12 ans*), then
+   **Add a size** for each size, smallest first. Add the height, chest and
+   waist in cm: they become the size guide customers check before paying.
+   Use the ↑ ↓ arrows to fix the order.
+4. **More → Categories** (optional). For example *Robes*, *Ensembles*.
+5. **Products → Add.** Tap **Add photos** and pick several at once. Each photo
+   is made smaller on the phone (so it uploads fast on mobile data) and
+   uploads with its own progress bar. If one fails, tap **Retry** on that
+   photo only. Then fill in the name, price and stock per size and tap
+   **Create**.
+   New products are **hidden** until you switch on **Shown in the shop**
+   (it needs at least one photo).
+
+✅ **It worked if** every item in the **Shop setup** checklist has a tick.
+
+**If the phone closes or the page reloads while editing a product**, open it
+again: it offers to **Restore** what you had typed.
+
 ### Put the admin on the owner's phone home screen
 
 Open the `/admin` address on her phone, then:
@@ -259,6 +301,9 @@ It opens like an app, with the shop's logo as the icon.
 | *"That email and password don't match"* | Wrong password, or user not confirmed | Supabase → **Authentication** → **Users** → click the user → **Send password recovery**, or delete and redo step 6 with **Auto Confirm** ticked |
 | *"No connection to the server"* | The phone lost its connection | Check data/Wi-Fi and tap the button again; what you typed is kept |
 | Vercel says the build failed | Something in the code or settings | Open the failed deployment, scroll to the red error, and send it to the developer |
+| A photo says *"No connection. Tap Retry"* | Mobile data dropped during upload | Tap **Retry** on that photo when signal is back; the others are not affected |
+| A photo says *"This photo format can't be read"* | Some phones save photos in a format browsers can't open | Take a screenshot of the photo and upload that, or change the camera setting to JPEG ("Most compatible" on iPhone) |
+| *"Couldn't save"* after uploading photos to a product | `schema.sql` is older than the code | Step 3 again with the latest file |
 | SQL error when running a file | Usually a partial copy | Make sure you used **Copy raw file**, and pasted into an *empty* query |
 
 ---
@@ -300,13 +345,24 @@ src/
   app/admin/               admin: own root layout, English
     login/                 sign in
     (panel)/               signed-in screens
+      (tabs)/              screens with the bottom tab bar: Today, Products,
+                           Sizes, More (+ Categories, Delivery)
+      products/            product editor (new, [id])
+      settings/            shop settings
     actions.ts             sign in / sign out
-  components/              BrandLockup, LanguageSwitch, icons, admin/Field
+    catalogue-actions.ts   sizes, categories, delivery zones, reordering
+    product-actions.ts     save / show-hide / delete product
+    settings-actions.ts    store settings
+  components/              BrandLockup, LanguageSwitch, icons
+    admin/                 UI kit (ui.tsx), SaveBar, PhotoList, usePhotos
+                           (compress + upload queue with per-photo retry)
   i18n/                    locale config + fr/en JSON dictionaries
   lib/
     auth.ts                getAdminUser / requireAdmin (every admin page + action)
     database.types.ts      generated from schema.sql
     env.ts, env.server.ts  public vs server-only environment
+    image-compress.ts      in-browser resize to 1600px WebP, <= 250 KB
+    validate.ts            server-side input checks for Server Actions
     money.ts               integer FCFA -> "8 500 FCFA"
     phone.ts               Cameroonian mobile validation, tel:/WhatsApp links
     use-safe-action.ts     form submit that never loses typed input
@@ -323,7 +379,7 @@ supabase/
 
 1. ✅ Setup and holding page
 2. ✅ Admin login, admin-only access, dashboard
-3. Admin catalogue: sizes, categories, products, photo upload, settings
+3. ✅ Admin catalogue: sizes, categories, products, photo upload, settings
 4. Storefront: home, shop, product pages
 5. Cart and checkout, payment instructions page
 6. Admin orders

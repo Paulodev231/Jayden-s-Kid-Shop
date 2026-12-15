@@ -517,6 +517,173 @@ $$;
 
 
 -- -----------------------------------------------------------------------------
+-- Admin helpers. SECURITY INVOKER: they run as the signed-in user, so the RLS
+-- policies above still decide what they may touch (admins only).
+-- -----------------------------------------------------------------------------
+
+-- save_product: creates or updates a product with its sizes/stock and photos
+-- in ONE transaction, so a dropped connection never leaves half a product.
+--
+-- p = {
+--   id, slug (new products only; made unique here), name_fr, name_en,
+--   description_fr/en, fabric_fr/en, care_fr/en, category_id, size_group_id,
+--   price, badge, is_active,
+--   stock:  [{ size_option_id, stock, original }],  -- one per size in group
+--   images: [{ storage_path, width, height }]        -- in display order
+-- }
+--
+-- Stock is applied as a change from `original` (what the form loaded), so a
+-- sale that happens while the owner is editing is not overwritten.
+-- Returns { id, slug, removed_paths } - removed_paths are photo files the
+-- caller should delete from storage.
+create or replace function public.save_product(p jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_id      uuid := (p ->> 'id')::uuid;
+  v_base    text;
+  v_slug    text;
+  v_n       integer := 1;
+  v_prefix  text;
+  v_removed text[];
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin';
+  end if;
+  if v_id is null then
+    raise exception 'missing_id';
+  end if;
+
+  if exists (select 1 from public.products where id = v_id) then
+    update public.products set
+      name_fr        = nullif(btrim(p ->> 'name_fr'), ''),
+      name_en        = nullif(btrim(p ->> 'name_en'), ''),
+      description_fr = nullif(btrim(p ->> 'description_fr'), ''),
+      description_en = nullif(btrim(p ->> 'description_en'), ''),
+      fabric_fr      = nullif(btrim(p ->> 'fabric_fr'), ''),
+      fabric_en      = nullif(btrim(p ->> 'fabric_en'), ''),
+      care_fr        = nullif(btrim(p ->> 'care_fr'), ''),
+      care_en        = nullif(btrim(p ->> 'care_en'), ''),
+      category_id    = nullif(p ->> 'category_id', '')::uuid,
+      size_group_id  = (p ->> 'size_group_id')::uuid,
+      price          = (p ->> 'price')::integer,
+      badge          = nullif(p ->> 'badge', ''),
+      is_active      = coalesce((p ->> 'is_active')::boolean, false)
+    where id = v_id;
+  else
+    v_base := coalesce(nullif(p ->> 'slug', ''), 'produit');
+    v_slug := v_base;
+    while exists (select 1 from public.products where slug = v_slug) loop
+      v_n := v_n + 1;
+      v_slug := v_base || '-' || v_n;
+    end loop;
+
+    insert into public.products (
+      id, slug, name_fr, name_en, description_fr, description_en,
+      fabric_fr, fabric_en, care_fr, care_en,
+      category_id, size_group_id, price, badge, is_active
+    ) values (
+      v_id, v_slug,
+      nullif(btrim(p ->> 'name_fr'), ''), nullif(btrim(p ->> 'name_en'), ''),
+      nullif(btrim(p ->> 'description_fr'), ''), nullif(btrim(p ->> 'description_en'), ''),
+      nullif(btrim(p ->> 'fabric_fr'), ''), nullif(btrim(p ->> 'fabric_en'), ''),
+      nullif(btrim(p ->> 'care_fr'), ''), nullif(btrim(p ->> 'care_en'), ''),
+      nullif(p ->> 'category_id', '')::uuid,
+      (p ->> 'size_group_id')::uuid,
+      (p ->> 'price')::integer,
+      nullif(p ->> 'badge', ''),
+      coalesce((p ->> 'is_active')::boolean, false)
+    );
+  end if;
+
+  -- Sizes: drop the ones no longer offered (e.g. size group changed) ...
+  delete from public.product_variants pv
+  where pv.product_id = v_id
+    and not exists (
+      select 1 from jsonb_array_elements(coalesce(p -> 'stock', '[]'::jsonb)) e
+      where (e ->> 'size_option_id')::uuid = pv.size_option_id
+    );
+
+  -- ... then add new sizes and apply stock changes to existing ones.
+  insert into public.product_variants (product_id, size_option_id, stock)
+  select v_id, (e ->> 'size_option_id')::uuid, (e ->> 'stock')::integer
+  from jsonb_array_elements(coalesce(p -> 'stock', '[]'::jsonb)) e
+  on conflict (product_id, size_option_id) do update
+    set stock = greatest(
+      0,
+      public.product_variants.stock
+        + excluded.stock
+        - coalesce(
+            (select (e2 ->> 'original')::integer
+             from jsonb_array_elements(coalesce(p -> 'stock', '[]'::jsonb)) e2
+             where (e2 ->> 'size_option_id')::uuid = excluded.size_option_id),
+            public.product_variants.stock)
+    );
+
+  -- Photos must live in this product's own folder.
+  v_prefix := 'products/' || v_id::text || '/';
+  if exists (
+    select 1 from jsonb_array_elements(coalesce(p -> 'images', '[]'::jsonb)) e
+    where left(e ->> 'storage_path', length(v_prefix)) <> v_prefix
+       or (e ->> 'storage_path') !~ '^products/[0-9a-f-]{36}/[A-Za-z0-9_-]+\.(webp|jpg)$'
+  ) then
+    raise exception 'invalid_image_path';
+  end if;
+
+  with removed as (
+    delete from public.product_images pi
+    where pi.product_id = v_id
+      and not exists (
+        select 1 from jsonb_array_elements(coalesce(p -> 'images', '[]'::jsonb)) e
+        where e ->> 'storage_path' = pi.storage_path
+      )
+    returning pi.storage_path
+  )
+  select coalesce(array_agg(storage_path), '{}') into v_removed from removed;
+
+  insert into public.product_images (product_id, storage_path, position, width, height)
+  select v_id, e ->> 'storage_path', (t.ord - 1)::integer,
+         nullif(e ->> 'width', '')::integer, nullif(e ->> 'height', '')::integer
+  from jsonb_array_elements(coalesce(p -> 'images', '[]'::jsonb)) with ordinality as t(e, ord)
+  on conflict (storage_path) do update set position = excluded.position;
+
+  return jsonb_build_object(
+    'id', v_id,
+    'slug', (select slug from public.products where id = v_id),
+    'removed_paths', to_jsonb(v_removed)
+  );
+end;
+$$;
+
+-- set_positions: saves a new order after the owner taps up/down.
+-- p_ids is the full list in the new order.
+create or replace function public.set_positions(p_table text, p_ids uuid[])
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin';
+  end if;
+  if p_table not in ('categories', 'size_groups', 'size_options', 'delivery_zones') then
+    raise exception 'invalid_table';
+  end if;
+  execute format(
+    'update public.%I t set position = x.ord - 1
+     from unnest($1) with ordinality as x(id, ord)
+     where t.id = x.id',
+    p_table
+  ) using p_ids;
+end;
+$$;
+
+
+-- -----------------------------------------------------------------------------
 -- Permissions
 -- -----------------------------------------------------------------------------
 
@@ -548,6 +715,10 @@ grant execute on function public.create_order(text, text, text, text, uuid, text
   to service_role;
 grant execute on function public.expire_unpaid_orders() to service_role;
 grant execute on function public.is_admin() to anon, authenticated, service_role;
+revoke execute on function public.save_product(jsonb) from public, anon;
+revoke execute on function public.set_positions(text, uuid[]) from public, anon;
+grant execute on function public.save_product(jsonb) to authenticated, service_role;
+grant execute on function public.set_positions(text, uuid[]) to authenticated, service_role;
 
 
 -- -----------------------------------------------------------------------------

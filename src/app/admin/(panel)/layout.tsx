@@ -24,7 +24,7 @@ export default function AdminPanelLayout({ children }: { children: React.ReactNo
           </button>
         </form>
       </header>
-      <div className="flex-1 px-4 py-5">{children}</div>
+      <main className="flex-1 px-4 py-5">{children}</main>
     </div>
   );
 }

@@ -1,0 +1,26 @@
+import { supabaseUrl } from "@/lib/env";
+
+/** Storage bucket holding product photos (see supabase/schema.sql). */
+export const PRODUCT_IMAGES_BUCKET = "product-images";
+
+/**
+ * Cache tag for everything the storefront reads (products, sizes, categories,
+ * delivery zones, settings). Admin saves call updateTag(CATALOGUE_TAG) so the
+ * shop shows the change straight away.
+ */
+export const CATALOGUE_TAG = "catalogue";
+
+export function productImageUrl(storagePath: string): string {
+  return `${supabaseUrl()}/storage/v1/object/public/${PRODUCT_IMAGES_BUCKET}/${storagePath}`;
+}
+
+/** Display name with fallback to the other language, never empty. */
+export function pick(
+  fr: string | null | undefined,
+  en: string | null | undefined,
+  prefer: "fr" | "en" = "en",
+): string {
+  const first = prefer === "en" ? en : fr;
+  const second = prefer === "en" ? fr : en;
+  return first?.trim() || second?.trim() || "";
+}
