@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/*
+ * Brand tokens. Values are from the build brief and were read off a
+ * screenshot; replace with colours sampled from the logo file once supplied.
+ *
+ * Contrast notes (WCAG AA needs 4.5:1 for body-size text):
+ *   pink  #E6007E on white   4.50  - buttons with white text, large prices
+ *   pink  #E6007E on surface 4.24  - fails: use pink-ink for text on surface
+ *   blue  #00A0E3 on white   2.94  - fails: never use as text colour.
+ *                                    Fills/badges only, with ink text (5.27)
+ *   blue-ink #0077B3 on white 4.90 - links and blue text
+ */
+@theme {
+  --color-ground: #ffffff;
+  --color-surface: #fbf7f9;
+  --color-line: #ece4e9;
+
+  --color-pink: #e6007e;
+  --color-pink-ink: #c8006e;
+  --color-pink-soft: #fde6f2;
+
+  --color-blue: #00a0e3;
+  --color-blue-ink: #0077b3;
+  --color-blue-soft: #e3f4fc;
+
+  --color-ink: #1f2430;
+  --color-ink-muted: #5a6072;
+
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 16px;
+}
+
+/* In the base layer so Tailwind utilities (text-white etc.) always win. */
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-ground);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  a {
+    color: var(--color-blue-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+}

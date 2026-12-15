@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Jayden's Kids Shop",
+    "description": "Vêtements pour enfants. Carrefour Jouvence. Paiement par Mobile Money."
+  },
+  "header": {
+    "switchLanguage": "English",
+    "switchLanguageLabel": "Voir le site en anglais"
+  },
+  "holding": {
+    "heading": "La boutique en ligne ouvre bientôt.",
+    "body": "En attendant, appelez-nous.",
+    "callUs": "Appeler",
+    "address": "Adresse",
+    "phones": "Téléphone"
+  },
+  "footer": {
+    "rights": "Jayden's Kids Shop"
+  }
+}

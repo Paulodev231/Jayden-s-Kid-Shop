@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Jayden's Kids Shop",
+    "description": "Children's clothes. Carrefour Jouvence. Pay by Mobile Money."
+  },
+  "header": {
+    "switchLanguage": "Français",
+    "switchLanguageLabel": "View the site in French"
+  },
+  "holding": {
+    "heading": "The online shop opens soon.",
+    "body": "Until then, call us.",
+    "callUs": "Call",
+    "address": "Address",
+    "phones": "Phone"
+  },
+  "footer": {
+    "rights": "Jayden's Kids Shop"
+  }
+}
