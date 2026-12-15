@@ -32,3 +32,4 @@ Non-negotiable. Getting these wrong leaks customer names, phones and addresses.
 10. The database is defined in `supabase/schema.sql` (tested by `supabase/tests/`). Orders are created only via the `create_order` SQL function. Regenerate `src/lib/database.types.ts` after schema changes.
 11. Admin is English, mobile-first; forms use controlled inputs + `useSafeAction` so a dropped connection never loses typed input. Every admin page and Server Action calls `requireAdmin()`.
 12. Cache Components is on: catalogue reads use `getPublicSupabase()` inside `"use cache"`; anything reading cookies sits behind `<Suspense>`.
+13. Any admin change that affects what shoppers see (products, stock, sizes, categories, zones, settings, cancellations) calls `updateTag` for the matching tag in `src/lib/shop.ts`. Prices stored in the browser cart are for display only; `quoteCart` and `create_order` re-read them.

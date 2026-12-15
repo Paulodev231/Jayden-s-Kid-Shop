@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
+import { SiteFooter } from "@/components/shop/SiteFooter";
+import { SiteHeader } from "@/components/shop/SiteHeader";
 import { siteUrl } from "@/lib/env";
 import { nunito } from "../fonts";
 import "../globals.css";
@@ -38,9 +40,14 @@ export default async function StorefrontRootLayout({
   children,
 }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
+  const dict = await getDictionary(locale);
   return (
     <html lang={locale} className={nunito.variable}>
-      <body className="min-h-dvh bg-ground text-ink antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col bg-ground text-ink antialiased">
+        <SiteHeader locale={locale} dict={dict} />
+        <main className="flex-1">{children}</main>
+        <SiteFooter locale={locale} dict={dict} />
+      </body>
     </html>
   );
 }

@@ -18,6 +18,12 @@ const tabs = [
     icon: icon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>),
   },
   {
+    href: "/admin/orders",
+    label: "Orders",
+    match: (p: string) => p.startsWith("/admin/orders"),
+    icon: icon(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>),
+  },
+  {
     href: "/admin/products",
     label: "Products",
     match: (p: string) => p.startsWith("/admin/products"),
@@ -46,7 +52,7 @@ export function AdminNav() {
       aria-label="Admin"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="mx-auto grid max-w-2xl grid-cols-4">
+      <ul className="mx-auto grid max-w-2xl grid-cols-5">
         {tabs.map((tab) => {
           const active = tab.match(pathname);
           return (

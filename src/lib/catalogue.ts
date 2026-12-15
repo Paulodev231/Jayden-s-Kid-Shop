@@ -24,3 +24,10 @@ export function pick(
   const second = prefer === "en" ? fr : en;
   return first?.trim() || second?.trim() || "";
 }
+
+export type Bilingual = { fr: string | null; en: string | null };
+
+/** Bilingual field in the visitor's language, falling back to the other. */
+export function tx(value: Bilingual, locale: "fr" | "en"): string {
+  return pick(value.fr, value.en, locale);
+}

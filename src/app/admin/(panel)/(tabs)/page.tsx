@@ -24,6 +24,7 @@ export default function DashboardPage() {
 async function DashboardData() {
   const admin = await requireAdmin();
   const db = getAdminSupabase();
+  await db.rpc("expire_unpaid_orders");
 
   const count = (query: PromiseLike<{ count: number | null }>) =>
     Promise.resolve(query).then((r) => r.count ?? 0);
@@ -118,15 +119,17 @@ async function DashboardData() {
         <div className="grid grid-cols-2 gap-3">
           <CountCard
             count={claimed}
-            title="Payment claimed"
+            title="Check payment"
             hint="Check your MoMo app, then mark paid"
             tone="pink"
+            href="/admin/orders?s=payment_claimed"
           />
           <CountCard
             count={awaiting}
-            title="Awaiting payment"
+            title="Unpaid"
             hint="Not paid yet"
             tone="blue"
+            href="/admin/orders?s=awaiting_payment"
           />
         </div>
       </section>
@@ -188,7 +191,9 @@ function CountCard({
   title,
   hint,
   tone,
+  href,
 }: {
+  href: string;
   count: number;
   title: string;
   hint: string;
@@ -201,8 +206,9 @@ function CountCard({
       : "bg-blue-600 text-white"
     : "bg-white text-ink ring-1 ring-line";
   return (
-    <div
-      className={`flex min-h-36 flex-col justify-between rounded-[24px] p-4 ${styles}`}
+    <Link
+      href={href}
+      className={`flex min-h-36 flex-col justify-between rounded-[24px] p-4 no-underline ${styles}`}
     >
       <span className="text-5xl leading-none font-extrabold tabular-nums">
         {count}
@@ -215,7 +221,7 @@ function CountCard({
           {hint}
         </span>
       </span>
-    </div>
+    </Link>
   );
 }
 

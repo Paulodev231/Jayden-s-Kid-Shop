@@ -4,15 +4,15 @@ The online shop for Jayden's Kids Shop, Carrefour Jouvence, Yaoundé.
 Customers order from their phone and pay by Mobile Money; the owner checks
 the money arrived and manages everything from an admin app on her phone.
 
-**Where we are:** the public site still shows a "coming soon" page. The
-admin is ready for setting up the shop: Mobile Money details, delivery zones,
-sizes, categories and products with photos (step 12). The shop pages
-customers will browse are the next build step.
+**Where we are:** the whole shop is built. Customers can browse, check the
+size guide, order and see how to pay; the owner confirms payments and sends
+orders from the admin on her phone. What's left is the shop's real content:
+products, photos, sizes, delivery zones and the Mobile Money number (step 12),
+and the open questions in **Before opening** below.
 
-> **Already set up before?** Two things to do after this update:
-> 1. Code is already on `main` (step 1 is done for you this time).
-> 2. **Run `supabase/schema.sql` again** (step 3). It adds what the product
->    screens need and is safe to run on a database that already has it.
+> **Already set up before?** This update needs **no database change**. The
+> code is already on `main`, so Vercel rebuilds by itself. If you skipped the
+> last update, run `supabase/schema.sql` again (step 3): it is safe to re-run.
 
 ---
 
@@ -226,8 +226,9 @@ coming-soon page. Click it: your shop is live at an address like
 
 ## Step 11: Check everything works
 
-1. Open your site address. You should see the pink "coming soon" page.
-   Tap **English** at the top: it should switch language.
+1. Open your site address. You should see the shop's home page in French.
+   Tap **EN** at the top: it should switch to English. (Until products are
+   added in step 12, the shop is empty.)
 2. Add `/admin` to the address (e.g. `https://jayden-s-kid-shop.vercel.app/admin`).
    You should see the **Sign in** page.
 3. Sign in with the owner's email and password from step 6.
@@ -265,6 +266,61 @@ straight to it. In this order:
 
 **If the phone closes or the page reloads while editing a product**, open it
 again: it offers to **Restore** what you had typed.
+
+Then open the shop on a phone, add something to the cart and go as far as
+the checkout page, to see what customers see.
+
+---
+
+## Step 13: Daily use: handling orders
+
+What happens when a customer orders:
+
+1. They pick a size, fill in their name, phone and delivery zone, tick the
+   no-returns box and tap **Valider la commande**. The items are now
+   **reserved** (taken out of stock).
+2. Their order page shows the amount, your MoMo number and the order
+   reference (e.g. **#1042**), each with a **Copy** button.
+3. After sending the money they tap **I have sent the payment**.
+
+What the owner does, from **Today** in the admin:
+
+- **Check payment** (pink card) = customers who say they paid. Open the
+  order, look in your Mobile Money app for that amount (and the reference),
+  then tap **Money received: mark as paid**. If nothing arrived, tap
+  **Not received yet**.
+- **Unpaid** = orders still waiting for money. If they are not paid in time
+  (Settings → *Cancel unpaid orders after*), they cancel themselves and the
+  items go back in stock.
+- After paying: **Mark as sent for delivery**, then **Mark as delivered**.
+- **Cancel order** puts the items back in stock.
+- Each order has **Call** and **WhatsApp** buttons for the customer, and
+  **Copy link** to resend them their order page.
+
+The customer's order page updates by itself, so they always see where
+their order is.
+
+---
+
+## Step 14 (optional, later): Order emails
+
+Emails are **off**: the shop works fully without them. To turn them on, the
+shop needs an email address on its own domain (e.g. `commandes@jaydenskids.cm`).
+
+1. Create a free account at **resend.com**, add and verify the domain (Resend
+   shows the DNS records to add), then create an **API key**.
+2. In Vercel → **Settings** → **Environment Variables**, add:
+
+   | Name | Value |
+   |---|---|
+   | `EMAIL_ENABLED` | `true` |
+   | `RESEND_API_KEY` | the key from Resend (keep it secret) |
+   | `EMAIL_FROM` | e.g. `Jayden's Kids Shop <commandes@your-domain>` |
+   | `OWNER_EMAIL` | where new-order alerts go |
+
+3. **Redeploy**. The owner then gets an email for each new order and each
+   "I have sent the payment"; customers who gave an email get their order
+   details and status updates.
 
 ### Put the admin on the owner's phone home screen
 
@@ -305,13 +361,17 @@ It opens like an app, with the shop's logo as the icon.
 | A photo says *"This photo format can't be read"* | Some phones save photos in a format browsers can't open | Take a screenshot of the photo and upload that, or change the camera setting to JPEG ("Most compatible" on iPhone) |
 | *"Couldn't save"* after uploading photos to a product | `schema.sql` is older than the code | Step 3 again with the latest file |
 | SQL error when running a file | Usually a partial copy | Make sure you used **Copy raw file**, and pasted into an *empty* query |
+| Checkout says *"Online ordering opens very soon"* | No Mobile Money number, or no delivery zone | Step 12, items 1 and 2 |
+| A change in the admin isn't on the shop yet | The shop keeps a copy for speed | Wait a minute and reload |
+| A customer says they paid but it isn't in your MoMo app | Money not sent yet, or sent to the wrong number | Tap **Not received yet** and call them; their order stays reserved until it expires |
+| Emails aren't arriving | Email is off, or the domain isn't verified in Resend | Step 14; check Vercel → **Logs** for lines starting `[email]` |
 
 ---
 
 # For developers
 
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 ·
-Supabase (Postgres, Auth, Storage) · Vercel · Resend (later).
+Supabase (Postgres, Auth, Storage) · Vercel · Resend (off by default).
 Project rules, especially the security rules, are in **`AGENTS.md`**. Read it
 before changing anything.
 
@@ -342,23 +402,38 @@ brightens it, removes the background and writes the cut-outs used in
 src/
   proxy.ts                 locale redirect (/ -> /fr); admin gate on /admin/*
   app/[lang]/              storefront (fr default, en)
+    page.tsx               home
+    shop/                  all products, filters by category / size (?c= ?size= ?sort=)
+    p/[slug]/              product: gallery, sizes, size-guide sheet, add to cart
+    size-guide/, contact/
+    cart/, checkout/       cart in localStorage; checkout form
+    order/[token]/         customer's order + payment page (keyed on access_token)
+    shop-actions.ts        quoteCart, placeOrder, claimPayment (server)
+  app/sitemap.ts, robots.ts, global-not-found.tsx
   app/admin/               admin: own root layout, English
     login/                 sign in
     (panel)/               signed-in screens
-      (tabs)/              screens with the bottom tab bar: Today, Products,
-                           Sizes, More (+ Categories, Delivery)
+      (tabs)/              screens with the bottom tab bar: Today, Orders,
+                           Products, Sizes, More (+ Categories, Delivery)
+      orders/[id]/         order detail + status buttons
       products/            product editor (new, [id])
       settings/            shop settings
     actions.ts             sign in / sign out
     catalogue-actions.ts   sizes, categories, delivery zones, reordering
     product-actions.ts     save / show-hide / delete product
+    order-actions.ts       order status changes (paid, sent, delivered, cancel)
     settings-actions.ts    store settings
   components/              BrandLockup, LanguageSwitch, icons
+    shop/                  storefront header/footer, cards, sheet, size table
     admin/                 UI kit (ui.tsx), SaveBar, PhotoList, usePhotos
                            (compress + upload queue with per-photo retry)
   i18n/                    locale config + fr/en JSON dictionaries
   lib/
     auth.ts                getAdminUser / requireAdmin (every admin page + action)
+    shop.ts                cached catalogue / settings / zones for the storefront
+    cart.ts                client cart (ids + quantities; prices re-read on server)
+    email.ts               Resend notifications, best-effort, behind EMAIL_ENABLED
+    order-status.ts        admin labels and colours per status
     database.types.ts      generated from schema.sql
     env.ts, env.server.ts  public vs server-only environment
     image-compress.ts      in-browser resize to 1600px WebP, <= 250 KB
@@ -380,8 +455,33 @@ supabase/
 1. ✅ Setup and holding page
 2. ✅ Admin login, admin-only access, dashboard
 3. ✅ Admin catalogue: sizes, categories, products, photo upload, settings
-4. Storefront: home, shop, product pages
-5. Cart and checkout, payment instructions page
-6. Admin orders
-7. Email
-8. Polish: 404, sitemap, size guide, performance pass
+4. ✅ Storefront: home, shop, product pages, size guide, contact
+5. ✅ Cart and checkout, payment instructions page
+6. ✅ Admin orders
+7. ✅ Email (built, off until step 14)
+8. ✅ Polish: 404, sitemap, robots, end-to-end test of the order flow
+
+**Tested end to end** (local Supabase, phone-size browser): a cart whose
+prices were edited in the browser, and an order request with fake
+`price`/`total` fields, are still charged the database price; an item that
+sells out during checkout is refused; the payment page copies the amount,
+number and reference; "I have sent the payment"; admin marks paid, sent,
+delivered; cancelling and expiry put stock back; the anonymous key cannot
+read orders.
+
+## Before opening
+
+Things only the shop can answer. The site works without them, but check
+each one:
+
+- **MoMo number and account name** customers pay to (Settings).
+- **Delivery zones, fees and times** (More → Delivery zones).
+- **Size measurements** in cm for the size guide (Sizes).
+- **Category names** (More → Categories).
+- **Do the shop phones take WhatsApp?** If yes, a WhatsApp button can be
+  added to the site.
+- **Hero text says "ages 3 to 12".** Change it if the range is different.
+- **A phone number can hold 3 unpaid orders at once**, to stop someone
+  blocking stock. Say if that number should change.
+- **Move Vercel to Pro** before real orders (see *Good to know*).
+- **Email**: optional, needs a domain (step 14).
