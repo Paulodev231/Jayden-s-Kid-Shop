@@ -1,18 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito } from "next/font/google";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { siteUrl } from "@/lib/env";
+import { nunito } from "../fonts";
 import "../globals.css";
-
-// Self-hosted at build time by next/font: no request to Google from the
-// customer's phone. Only the weights we use, latin subset only.
-const nunito = Nunito({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  display: "swap",
-  variable: "--font-nunito",
-});
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -27,6 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description: dict.meta.description,
     alternates: {
       languages: { fr: "/fr", en: "/en" },
+    },
+    // What WhatsApp / Facebook show when the link is shared.
+    openGraph: {
+      siteName: dict.meta.title,
+      locale: locale === "fr" ? "fr_CM" : "en_CM",
+      images: [{ url: "/brand/og.jpg", width: 1200, height: 630 }],
     },
   };
 }

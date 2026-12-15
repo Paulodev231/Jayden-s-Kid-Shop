@@ -1,56 +1,331 @@
 # Jayden's Kids Shop
 
-Online shop for a children's clothing retailer in Cameroon. Customers pay by
-Mobile Money themselves; the owner confirms payment by hand in the admin.
+The online shop for Jayden's Kids Shop, Carrefour Jouvence, Yaoundé.
+Customers order from their phone and pay by Mobile Money; the owner checks
+the money arrived and manages everything from an admin app on her phone.
+
+**Where we are:** the public site shows a "coming soon" page, and the admin
+login works. Product management is the next build step.
+
+---
+
+# Setup guide: from zero to live
+
+**You do not need to install anything on your computer.** Everything below is
+done in a web browser, using three free accounts:
+
+| Service | What it does for the shop | Cost to start |
+|---|---|---|
+| **GitHub** | Stores the code (you already have this) | Free |
+| **Supabase** | The database: products, orders, photos, admin login | Free |
+| **Vercel** | Puts the website on the internet | Free |
+
+Set aside about **45 minutes**. Do the steps in order. Each one says what you
+should see when it worked. Words in **bold** are the exact buttons or menu
+names to look for (these websites sometimes move buttons around; if one isn't
+exactly where described, look for the same words nearby).
+
+> 🔒 **Two things to keep secret:** your Supabase **database password** and
+> the Supabase **Secret key**. Never paste them in a chat, an email or a
+> WhatsApp message. Keep them in a password manager or a private note.
+
+---
+
+## Step 1: Put the latest code on the main branch
+
+The code is built on a separate branch first. Vercel publishes whatever is
+on the `main` branch, so merge it in.
+
+1. Open https://github.com/Paulodev231/Jayden-s-Kid-Shop
+2. You'll see a yellow bar: *"claude/hopeful-hawking-kt7t42 had recent
+   pushes"*. Click **Compare & pull request**.
+   (No yellow bar? Click **Pull requests** → **New pull request**, set
+   *compare* to `claude/hopeful-hawking-kt7t42`, then **Create pull request**.)
+3. Click **Create pull request**, then **Merge pull request**, then
+   **Confirm merge**.
+
+✅ **It worked if** the page says *"Pull request successfully merged"*.
+
+Repeat this step whenever new work is ready on that branch.
+
+---
+
+## Step 2: Create the Supabase project (the database)
+
+1. Go to https://supabase.com and click **Start your project**. Sign in with
+   **Continue with GitHub**.
+2. Click **New project**. If asked for an organization, create one (any name,
+   e.g. *Jayden's Kids Shop*, plan **Free**).
+3. Fill in:
+   - **Project name:** `jaydens-kids-shop`
+   - **Database password:** click **Generate a password**, then **copy it
+     and save it somewhere private**. You won't need it often, but you can't
+     see it again.
+   - **Region:** **West EU (Paris)**. It's the closest to Cameroon. If
+     Paris isn't listed, choose **Central EU (Frankfurt)**.
+4. Click **Create new project** and wait 1–2 minutes.
+
+✅ **It worked if** you see your project's home page with no "setting up"
+message.
+
+---
+
+## Step 3: Create the database tables
+
+This step creates the database tables, the security rules and the photo
+storage.
+
+1. In GitHub, open the file **`supabase/schema.sql`**
+   (https://github.com/Paulodev231/Jayden-s-Kid-Shop/blob/main/supabase/schema.sql).
+2. Click the **Copy raw file** button (two overlapping squares, top right of
+   the file).
+3. In Supabase, in the left menu, click **SQL Editor**, then **+ New query**.
+4. Click in the big empty box, paste (**Ctrl+V**, or **⌘V** on a Mac), then
+   click **Run** (bottom right).
+5. Supabase may warn *"Potential issue detected: destructive operation"*.
+   That's expected: the file is written so it can safely be run twice. Click
+   **Run this query**.
+
+✅ **It worked if** the bottom panel says **Success. No rows returned**.
+
+---
+
+## Step 4: Turn on automatic cancelling of unpaid orders
+
+Unpaid orders are cancelled automatically (after 24 hours, adjustable later),
+and their items go back into stock.
+
+1. Open **`supabase/cron.sql`** in GitHub
+   (https://github.com/Paulodev231/Jayden-s-Kid-Shop/blob/main/supabase/cron.sql)
+   and click **Copy raw file**.
+2. In Supabase: **SQL Editor** → **+ New query** → paste → **Run**.
+
+✅ **It worked if** the result shows a single number (the job id).
+
+❌ **If you get an error mentioning `pg_cron`:** in the left menu go to
+**Integrations** → **Cron** → **Enable**, then run the query again.
+
+---
+
+## Step 5: Stop strangers creating accounts
+
+Only the owner should be able to log in.
+
+1. In Supabase, left menu: **Authentication** → **Sign In / Providers**.
+2. Turn **off** **Allow new users to sign up**. Click **Save changes**.
+   (Leave the **Email** provider itself turned on. That's how the owner logs in.)
+
+✅ **It worked if** the switch stays off after you reload the page.
+
+---
+
+## Step 6: Create the owner's login
+
+1. **Authentication** → **Users** → **Add user** → **Create new user**.
+2. Enter the owner's **email** and a **strong password** (at least 12
+   characters; a short sentence works well).
+3. Make sure **Auto Confirm User** is ticked. Click **Create user**.
+
+✅ **It worked if** the email appears in the users list.
+
+---
+
+## Step 7: Make that login an admin
+
+Creating a user isn't enough: the shop only lets in users on its admin list.
+
+1. **SQL Editor** → **+ New query**, and paste this, **replacing the email**
+   with the one from step 6 (keep the quote marks):
+
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'owner@example.com';
+   ```
+
+2. Click **Run**.
+3. Check it: new query, paste and run:
+
+   ```sql
+   select u.email from public.admins a join auth.users u on u.id = a.user_id;
+   ```
+
+✅ **It worked if** the second query shows the owner's email.
+If it shows nothing, the email in step 7.1 didn't exactly match step 6.
+
+---
+
+## Step 8: Copy the three connection values
+
+The website needs three values to talk to the database. Open a private note
+and collect them:
+
+1. In Supabase, click **Project Settings** (gear icon, bottom of the left menu).
+2. **Data API** (or **API**): copy the **Project URL**. It looks like
+   `https://abcdefghijk.supabase.co`.
+3. **API Keys**:
+   - copy the **Publishable key** (starts with `sb_publishable_`)
+   - under **Secret keys**, click the eye icon / **Reveal** and copy the
+     **Secret key** (starts with `sb_secret_`). 🔒 This one is secret.
+
+   *If you only see **anon** and **service_role** keys (a "Legacy" tab),
+   those work too: **anon** = publishable, **service_role** = secret.*
+
+---
+
+## Step 9: Put the website online with Vercel
+
+1. Go to https://vercel.com → **Sign Up** (or **Log In**) →
+   **Continue with GitHub**. Choose the **Hobby** plan if asked.
+2. Click **Add New…** → **Project**.
+3. Find **Jayden-s-Kid-Shop** and click **Import**.
+   (Not listed? Click **Adjust GitHub App Permissions** and allow Vercel to
+   see this repository.)
+4. **Before clicking Deploy**, open **Environment Variables** and add these
+   three (name on the left exactly as written, value from step 8):
+
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the Publishable key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | the Secret key 🔒 |
+
+   Double-check there are no spaces before or after the values.
+5. Click **Deploy** and wait 2–3 minutes.
+
+✅ **It worked if** you see *"Congratulations!"* and a preview of the
+coming-soon page. Click it: your shop is live at an address like
+`https://jayden-s-kid-shop.vercel.app`.
+
+---
+
+## Step 10: Tell the site its own address
+
+1. Copy your site's address from Vercel (the **Domains** line on the
+   project page).
+2. In Vercel: **Settings** → **Environment Variables** → add
+   `NEXT_PUBLIC_SITE_URL` with that address (e.g.
+   `https://jayden-s-kid-shop.vercel.app`, no `/` at the end) → **Save**.
+3. **Deployments** tab → the **⋯** next to the top deployment → **Redeploy**.
+4. In Supabase: **Authentication** → **URL Configuration** → set **Site URL**
+   to the same address → **Save changes**.
+
+> Every time you change an Environment Variable in Vercel, you must
+> **Redeploy** (step 10.3) for the change to take effect.
+
+---
+
+## Step 11: Check everything works
+
+1. Open your site address. You should see the pink "coming soon" page.
+   Tap **English** at the top: it should switch language.
+2. Add `/admin` to the address (e.g. `https://jayden-s-kid-shop.vercel.app/admin`).
+   You should see the **Sign in** page.
+3. Sign in with the owner's email and password from step 6.
+   You should land on **Today**, with order counts and a **Shop setup**
+   checklist.
+
+### Put the admin on the owner's phone home screen
+
+Open the `/admin` address on her phone, then:
+- **Android (Chrome):** tap **⋮** → **Add to Home screen** (or **Install app**).
+- **iPhone (Safari):** tap **Share** (square with an arrow) → **Add to Home Screen**.
+
+It opens like an app, with the shop's logo as the icon.
+
+---
+
+## Good to know
+
+- **Updates go live automatically.** Every time new code is merged into
+  `main` (step 1), Vercel rebuilds the site within a few minutes.
+- **Supabase's free plan pauses a project after 7 days with no visitors.**
+  You'll get an email and can wake it with one click. Once the shop is open,
+  real customer traffic keeps it awake. The **Pro** plan ($25/month) never
+  pauses.
+- **Vercel's free Hobby plan is meant for non-commercial use.** It's fine
+  for building and testing. Before the shop starts taking real orders, move
+  to **Pro** ($20/month) under Vercel → **Settings** → **Billing**.
+- **If a secret ever leaks** (the Secret key was pasted somewhere public):
+  Supabase → **Project Settings** → **API Keys** → create a new secret key,
+  delete the old one, update `SUPABASE_SERVICE_ROLE_KEY` in Vercel and
+  **Redeploy**.
+
+## Troubleshooting
+
+| You see | What it means | Fix |
+|---|---|---|
+| *"Admin unavailable: Supabase is not connected yet"* | Vercel doesn't have the connection values | Step 9.4 / 10, then **Redeploy** |
+| *"This account is not an admin"* | The login exists but isn't on the admin list | Step 7 (check the email matches exactly) |
+| *"That email and password don't match"* | Wrong password, or user not confirmed | Supabase → **Authentication** → **Users** → click the user → **Send password recovery**, or delete and redo step 6 with **Auto Confirm** ticked |
+| *"No connection to the server"* | The phone lost its connection | Check data/Wi-Fi and tap the button again; what you typed is kept |
+| Vercel says the build failed | Something in the code or settings | Open the failed deployment, scroll to the red error, and send it to the developer |
+| SQL error when running a file | Usually a partial copy | Make sure you used **Copy raw file**, and pasted into an *empty* query |
+
+---
+
+# For developers
 
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 ·
-Supabase (Postgres, Auth, Storage) · Vercel · Resend.
-
-## Local setup
+Supabase (Postgres, Auth, Storage) · Vercel · Resend (later).
+Project rules, especially the security rules, are in **`AGENTS.md`**. Read it
+before changing anything.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the Supabase values
-npm run dev                  # http://localhost:3000 -> redirects to /fr
+cp .env.example .env.local   # fill in Supabase values
+npm run dev                  # http://localhost:3000 -> /fr
+npm run lint && npm run typecheck && npm run build
 ```
 
-The holding page builds and runs without any environment variables.
+**Database.** `supabase/schema.sql` is the source of truth; `supabase/cron.sql`
+schedules expiry. Tests for pricing, stock, permissions, status rules and
+expiry are in `supabase/tests/` (see its README). After changing the schema,
+regenerate types against a database that has it applied:
 
-## Deploying to Vercel
+```bash
+DATABASE_URL=postgresql://... npm run db:types
+```
 
-1. Vercel -> Add New -> Project -> import this GitHub repository. Framework is
-   detected as Next.js; no build settings to change.
-2. Project Settings -> Environment Variables: add everything from
-   `.env.example` for Production and Preview. `SUPABASE_SERVICE_ROLE_KEY` must
-   **not** be prefixed `NEXT_PUBLIC_`.
-3. Every push to a branch gets a preview URL; `main` deploys to production.
+For a full local Supabase (Docker): `npx supabase init`, copy `schema.sql` and
+`cron.sql` into `supabase/migrations/`, then `npx supabase start`.
 
-## Layout
+**Logo.** `design/logo-source.jpg` is the original. `design/process-logo.py`
+brightens it, removes the background and writes the cut-outs used in
+`src/assets/brand/` and `public/brand/`.
 
 ```
 src/
-  proxy.ts                 locale redirect (/ -> /fr); admin auth from phase 2
-  app/[lang]/              storefront, French default, /fr and /en
+  proxy.ts                 locale redirect (/ -> /fr); admin gate on /admin/*
+  app/[lang]/              storefront (fr default, en)
+  app/admin/               admin: own root layout, English
+    login/                 sign in
+    (panel)/               signed-in screens
+    actions.ts             sign in / sign out
+  components/              BrandLockup, LanguageSwitch, icons, admin/Field
   i18n/                    locale config + fr/en JSON dictionaries
   lib/
-    env.ts                 public env (NEXT_PUBLIC_*)
-    env.server.ts          server-only env (service role key, email flag)
+    auth.ts                getAdminUser / requireAdmin (every admin page + action)
+    database.types.ts      generated from schema.sql
+    env.ts, env.server.ts  public vs server-only environment
     money.ts               integer FCFA -> "8 500 FCFA"
-    phone.ts               Cameroonian mobile validation / tel: / WhatsApp links
+    phone.ts               Cameroonian mobile validation, tel:/WhatsApp links
+    use-safe-action.ts     form submit that never loses typed input
     supabase/
-      browser.ts           anon, browser: admin login + image uploads
-      server.ts            anon + user's session cookie: "who is asking"
+      browser.ts           anon, in the browser: admin uploads
+      server.ts            anon + user's session: "who is asking"
       public.ts            anon, no cookies: cacheable catalogue reads
-      admin.ts             SERVICE ROLE, server-only: orders, admin writes
+      admin.ts             SERVICE ROLE, server-only: orders, admin data
+supabase/
+  schema.sql, cron.sql, tests/
 ```
 
 ## Build phases
 
-1. Setup and holding page (done)
-2. Admin auth
-3. Admin catalogue (sizes, categories, products, image upload)
-4. Storefront catalogue
-5. Cart and checkout
+1. ✅ Setup and holding page
+2. ✅ Admin login, admin-only access, dashboard
+3. Admin catalogue: sizes, categories, products, photo upload, settings
+4. Storefront: home, shop, product pages
+5. Cart and checkout, payment instructions page
 6. Admin orders
 7. Email
-8. Polish
+8. Polish: 404, sitemap, size guide, performance pass

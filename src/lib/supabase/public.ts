@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/env";
 
 /**
@@ -10,7 +11,7 @@ import { supabaseAnonKey, supabaseUrl } from "@/lib/env";
  * prerendered shell and refreshed by tag when the owner edits the catalogue.
  */
 export function getPublicSupabase() {
-  return createClient(supabaseUrl(), supabaseAnonKey(), {
+  return createClient<Database>(supabaseUrl(), supabaseAnonKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

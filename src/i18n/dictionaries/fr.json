@@ -1,20 +1,24 @@
 {
   "meta": {
     "title": "Jayden's Kids Shop",
-    "description": "Vêtements pour enfants. Carrefour Jouvence. Paiement par Mobile Money."
+    "description": "Vêtements pour enfants à Yaoundé. Commandez depuis votre téléphone, payez par Mobile Money."
   },
   "header": {
     "switchLanguage": "English",
-    "switchLanguageLabel": "Voir le site en anglais"
+    "switchLanguageLabel": "Voir le site en anglais",
+    "home": "Accueil Jayden's Kids Shop"
   },
   "holding": {
-    "heading": "La boutique en ligne ouvre bientôt.",
-    "body": "En attendant, appelez-nous.",
-    "callUs": "Appeler",
-    "address": "Adresse",
-    "phones": "Téléphone"
+    "eyebrow": "Carrefour Jouvence · Yaoundé",
+    "headingBefore": "La boutique en ligne arrive ",
+    "headingAccent": "bientôt.",
+    "body": "Des vêtements pour enfants à commander depuis votre téléphone et à payer par Mobile Money.",
+    "callTitle": "Une question ? Appelez-nous.",
+    "callLabel": "Appeler le",
+    "addressTitle": "Adresse",
+    "illustrationAlt": "Un garçon et une fille avec leurs sacs de shopping, sur un arc-en-ciel"
   },
   "footer": {
-    "rights": "Jayden's Kids Shop"
+    "tagline": "Vêtements pour enfants · Yaoundé"
   }
 }

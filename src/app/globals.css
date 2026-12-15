@@ -1,35 +1,50 @@
 @import "tailwindcss";
 
 /*
- * Brand tokens. Values are from the build brief and were read off a
- * screenshot; replace with colours sampled from the logo file once supplied.
+ * Brand palette, sampled from the logo (design/logo-source.jpg):
+ *   girl / "Kids Shop"  -> pink-500  #E01F6E
+ *   boy  / "Jayden's"   -> blue-500  #009CD8
+ *   stars               -> sun #F7CD4A, leaf #A3C65A (tiny accents only)
  *
- * Contrast notes (WCAG AA needs 4.5:1 for body-size text):
- *   pink  #E6007E on white   4.50  - buttons with white text, large prices
- *   pink  #E6007E on surface 4.24  - fails: use pink-ink for text on surface
- *   blue  #00A0E3 on white   2.94  - fails: never use as text colour.
- *                                    Fills/badges only, with ink text (5.27)
- *   blue-ink #0077B3 on white 4.90 - links and blue text
+ * Contrast rules (WCAG AA, 4.5:1 for normal text):
+ *   white on pink-500  4.57  ok: primary buttons
+ *   pink-500 as text   ok on white only; on tinted surfaces use pink-600
+ *   blue-500           3.11  NEVER as text. Fills, dots, illustration only
+ *   blue-600           5.05  links, blue text, white-on-blue buttons
  */
 @theme {
+  --color-pink-*: initial;
+  --color-blue-*: initial;
+
+  --color-pink-50: #fff0f6;
+  --color-pink-100: #ffddeb;
+  --color-pink-200: #ffb8d4;
+  --color-pink-500: #e01f6e;
+  --color-pink-600: #c8175f;
+  --color-pink-700: #a3124e;
+
+  --color-blue-50: #ebf7fd;
+  --color-blue-100: #d3eefa;
+  --color-blue-200: #a6dcf3;
+  --color-blue-500: #009cd8;
+  --color-blue-600: #0076a8;
+  --color-blue-700: #006690;
+
+  --color-sun: #f7cd4a;
+  --color-leaf: #a3c65a;
+
   --color-ground: #ffffff;
   --color-surface: #fbf7f9;
-  --color-line: #ece4e9;
-
-  --color-pink: #e6007e;
-  --color-pink-ink: #c8006e;
-  --color-pink-soft: #fde6f2;
-
-  --color-blue: #00a0e3;
-  --color-blue-ink: #0077b3;
-  --color-blue-soft: #e3f4fc;
-
+  --color-line: #eee6eb;
   --color-ink: #1f2430;
   --color-ink-muted: #5a6072;
 
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 16px;
+
+  --shadow-soft: 0 1px 2px rgb(31 36 48 / 0.04), 0 8px 24px -8px rgb(31 36 48 / 0.12);
+  --shadow-pink: 0 8px 20px -8px rgb(224 31 110 / 0.55);
 }
 
 /* In the base layer so Tailwind utilities (text-white etc.) always win. */
@@ -38,6 +53,7 @@
     color: var(--color-ink);
     background: var(--color-ground);
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -45,11 +61,11 @@
   }
 
   a {
-    color: var(--color-blue-ink);
+    color: var(--color-blue-600);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-blue);
+    outline: 3px solid var(--color-blue-500);
     outline-offset: 2px;
   }
 }

@@ -1,20 +1,24 @@
 {
   "meta": {
     "title": "Jayden's Kids Shop",
-    "description": "Children's clothes. Carrefour Jouvence. Pay by Mobile Money."
+    "description": "Children's clothes in Yaoundé. Order from your phone, pay by Mobile Money."
   },
   "header": {
     "switchLanguage": "Français",
-    "switchLanguageLabel": "View the site in French"
+    "switchLanguageLabel": "View the site in French",
+    "home": "Jayden's Kids Shop home"
   },
   "holding": {
-    "heading": "The online shop opens soon.",
-    "body": "Until then, call us.",
-    "callUs": "Call",
-    "address": "Address",
-    "phones": "Phone"
+    "eyebrow": "Carrefour Jouvence · Yaoundé",
+    "headingBefore": "Our online shop opens ",
+    "headingAccent": "soon.",
+    "body": "Children's clothes you can order from your phone and pay for with Mobile Money.",
+    "callTitle": "Questions? Call us.",
+    "callLabel": "Call",
+    "addressTitle": "Address",
+    "illustrationAlt": "A boy and a girl with shopping bags, standing on a rainbow"
   },
   "footer": {
-    "rights": "Jayden's Kids Shop"
+    "tagline": "Children's clothes · Yaoundé"
   }
 }

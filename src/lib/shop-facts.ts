@@ -7,5 +7,6 @@
 export const SHOP_FACTS = {
   name: "Jayden's Kids Shop",
   address: "Carrefour Jouvence",
+  city: "Yaoundé",
   phones: ["671250447", "652792974"],
 } as const;

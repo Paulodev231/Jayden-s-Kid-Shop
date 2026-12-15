@@ -28,5 +28,7 @@ Non-negotiable. Getting these wrong leaks customer names, phones and addresses.
 6. Sizes sort by `size_options.position`, never alphabetically.
 7. Payment networks are driven by `store_settings`. Never hardcode "MTN" or "Orange" in markup or copy.
 8. Never invent business facts. Write `[NEEDS FACT: ...]` instead.
-9. Brand blue `#00A0E3` fails contrast as text: use `text-blue-ink` for text, `bg-blue` only for fills.
-10. Cache Components is on: catalogue reads use `getPublicSupabase()` inside `"use cache"`; anything reading cookies sits behind `<Suspense>`.
+9. Brand colours come from the logo (`globals.css`). `blue-500` fails contrast as text: use `text-blue-600` for text, `blue-500` for fills (or bold text 19px+). On tinted backgrounds use `pink-600` for pink text.
+10. The database is defined in `supabase/schema.sql` (tested by `supabase/tests/`). Orders are created only via the `create_order` SQL function. Regenerate `src/lib/database.types.ts` after schema changes.
+11. Admin is English, mobile-first; forms use controlled inputs + `useSafeAction` so a dropped connection never loses typed input. Every admin page and Server Action calls `requireAdmin()`.
+12. Cache Components is on: catalogue reads use `getPublicSupabase()` inside `"use cache"`; anything reading cookies sits behind `<Suspense>`.

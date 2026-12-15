@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 import { supabaseUrl } from "@/lib/env";
 import { supabaseServiceRoleKey } from "@/lib/env.server";
 
@@ -19,7 +20,7 @@ import { supabaseServiceRoleKey } from "@/lib/env.server";
  * page needs.
  */
 export function getAdminSupabase() {
-  return createClient(supabaseUrl(), supabaseServiceRoleKey(), {
+  return createClient<Database>(supabaseUrl(), supabaseServiceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
