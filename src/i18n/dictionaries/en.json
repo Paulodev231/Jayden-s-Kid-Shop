@@ -15,7 +15,9 @@
     "home": "Home",
     "shop": "Shop",
     "sizeGuide": "Size guide",
-    "contact": "Contact"
+    "contact": "Contact",
+    "whatsapp": "WhatsApp",
+    "sizeGuideShort": "Sizes"
   },
   "common": {
     "soldOut": "Sold out",
@@ -26,11 +28,14 @@
     "copy": "Copy",
     "copied": "Copied",
     "close": "Close",
-    "returnsNote": "No returns or refunds: please check the size before you order."
+    "returnsNote": "No returns or refunds: please check the size before you order.",
+    "whatsappCta": "Message us on WhatsApp",
+    "whatsappLabel": "Message us on WhatsApp",
+    "waHello": "Hello Jayden's Kids Shop!"
   },
   "home": {
     "headingBefore": "Children's clothing, ",
-    "headingAccent": "ages 3 to 12.",
+    "headingAccent": "up to 12 years.",
     "body": "Pick the size, order from your phone and pay by Mobile Money.",
     "shopCta": "Shop now",
     "sizeGuideCta": "Size guide",
@@ -41,14 +46,38 @@
     "emptyShop": "The first items are coming very soon.",
     "howTitle": "How to order",
     "steps": [
-      { "title": "Choose", "text": "Find the item and check the size with the size guide." },
-      { "title": "Order", "text": "Give your phone number and delivery address." },
-      { "title": "Pay by Mobile Money", "text": "Send the amount to the number shown. We confirm as soon as it arrives." },
-      { "title": "Receive", "text": "We deliver your order to the address you gave." }
+      {
+        "title": "Choose",
+        "text": "Find the item and check the size with the size guide."
+      },
+      {
+        "title": "Order",
+        "text": "Give your phone number and delivery address."
+      },
+      {
+        "title": "Pay by Mobile Money",
+        "text": "Send the amount to the number shown. We confirm as soon as it arrives."
+      },
+      {
+        "title": "Receive",
+        "text": "We deliver your order to the address you gave."
+      }
     ],
     "callTitle": "A question? Call us.",
     "addressTitle": "Our address",
-    "alwaysOpen": "The online shop is open 24/7."
+    "alwaysOpen": "The online shop is open 24/7.",
+    "eyebrow": "Children's boutique · Yaoundé",
+    "chips": [
+      "Pay by Mobile Money",
+      "Size guide in cm",
+      "Open 24/7 online"
+    ],
+    "categoriesEyebrow": "Explore",
+    "newEyebrow": "The collection",
+    "howEyebrow": "Simple and quick",
+    "contactEyebrow": "We're here to help",
+    "waTitle": "A question? Message us on WhatsApp.",
+    "waText": "Size, availability, delivery: send us a message and we'll reply."
   },
   "shop": {
     "title": "Shop",
@@ -64,7 +93,9 @@
     "countMany": "{n} items",
     "none": "Nothing matches these filters.",
     "reset": "Clear filters",
-    "empty": "The first items are coming very soon."
+    "empty": "The first items are coming very soon.",
+    "eyebrow": "The whole collection",
+    "intro": "Filter by category or size, then pick the exact size on the item's page."
   },
   "product": {
     "size": "Size",
@@ -85,7 +116,9 @@
     "noPhoto": "Photo coming soon",
     "backToShop": "Shop",
     "decrease": "Decrease quantity",
-    "increase": "Increase quantity"
+    "increase": "Increase quantity",
+    "askWhatsapp": "A question? Message us",
+    "waAbout": "Hello, I have a question about this item: {name} ({url})"
   },
   "sizeGuide": {
     "title": "Size guide",
@@ -99,21 +132,23 @@
     "howHeight": "Height: standing barefoot, back against a wall, from the floor to the top of the head.",
     "howChest": "Chest: under the arms, around the fullest part.",
     "howWaist": "Waist: around the tummy, at the level of the belly button.",
-    "empty": "The size guide is coming soon."
+    "empty": "The size guide is coming soon.",
+    "eyebrow": "Choosing the right size"
   },
   "cart": {
     "title": "Cart",
     "empty": "Your cart is empty.",
     "continue": "Continue shopping",
     "subtotal": "Subtotal",
-    "deliveryLater": "Delivery is added at the next step.",
+    "deliveryLater": "Delivery fee not included.",
     "checkout": "Checkout",
     "remove": "Remove",
     "removeLabel": "Remove {name} from cart",
     "unavailable": "No longer available: remove it to continue.",
     "reduced": "Only {n} left: quantity adjusted.",
     "updating": "Updating…",
-    "sizeLabel": "Size {size}"
+    "sizeLabel": "Size {size}",
+    "eyebrow": "Your selection"
   },
   "checkout": {
     "title": "Checkout",
@@ -149,7 +184,10 @@
     "errNetwork": "Connection lost. Your details are kept: try again.",
     "errGeneric": "The order couldn't be saved. Try again or call us.",
     "closed": "Online ordering opens very soon. In the meantime, call us to order.",
-    "emptyCart": "Your cart is empty."
+    "emptyCart": "Your cart is empty.",
+    "deliveryLater": "Agreed by phone",
+    "deliveryAgreed": "No delivery fee to pay now: we'll call or WhatsApp you to agree the delivery price and time.",
+    "eyebrow": "Last step"
   },
   "order": {
     "title": "Order {n}",
@@ -195,7 +233,10 @@
     "keepLink": "Keep this page: it always shows the status of your order.",
     "copyLink": "Copy link",
     "questions": "A question about your order? Call us and give the reference {ref}.",
-    "notFound": "Order not found. Check the link you received, or call us."
+    "notFound": "Order not found. Check the link you received, or call us.",
+    "waAbout": "Hello, I have a question about my order {ref}.",
+    "deliveryAgreed": "Agreed by phone or WhatsApp",
+    "amountNote": "This amount covers the items. We'll contact you about delivery."
   },
   "contact": {
     "title": "Contact and info",
@@ -205,9 +246,11 @@
     "paymentTitle": "Payment",
     "paymentText": "Payment is by Mobile Money, after you order. The number and the exact amount are shown on your order page.",
     "deliveryTitle": "Delivery",
-    "deliveryEmpty": "Delivery zones will be listed here soon.",
+    "deliveryEmpty": "After you order, we call or WhatsApp you to agree the delivery price and time.",
     "returnsTitle": "Returns and refunds",
-    "returnsText": "Items cannot be returned or refunded. Check the size with the size guide before you order."
+    "returnsText": "Items cannot be returned or refunded. Check the size with the size guide before you order.",
+    "eyebrow": "Get in touch",
+    "whatsappTitle": "WhatsApp"
   },
   "notFound": {
     "title": "Page not found",

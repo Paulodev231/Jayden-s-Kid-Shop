@@ -78,6 +78,10 @@ create table if not exists public.store_settings (
   updated_at              timestamptz not null default now()
 );
 
+-- Added after launch setup: the number customers can message on WhatsApp.
+alter table public.store_settings
+  add column if not exists whatsapp_number text check (whatsapp_number ~ '^6[0-9]{8}$');
+
 drop trigger if exists store_settings_touch on public.store_settings;
 create trigger store_settings_touch before update on public.store_settings
   for each row execute function public.touch_updated_at();
@@ -242,7 +246,8 @@ create table if not exists public.orders (
                                          or (char_length(customer_email) <= 254
                                              and customer_email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$')),
   delivery_zone_id           uuid references public.delivery_zones (id) on delete set null,
-  delivery_zone_name         text not null,
+  -- NULL: no zone chosen; the fee and time are agreed by phone/WhatsApp.
+  delivery_zone_name         text,
   delivery_address           text not null check (char_length(delivery_address) between 3 and 500),
   note                       text check (char_length(note) <= 1000),
 
@@ -267,6 +272,8 @@ create table if not exists public.orders (
 
   check (total = subtotal + delivery_fee)
 );
+-- Databases created before zones became optional.
+alter table public.orders alter column delivery_zone_name drop not null;
 create index if not exists orders_status_created on public.orders (status, created_at desc);
 create index if not exists orders_awaiting_expiry on public.orders (expires_at) where status = 'awaiting_payment';
 
@@ -404,11 +411,16 @@ begin
     raise exception 'invalid_quantity';
   end if;
 
-  select * into v_zone
-  from public.delivery_zones
-  where id = p_delivery_zone_id and is_active;
-  if not found then
-    raise exception 'invalid_delivery_zone';
+  -- A zone is optional: without one the fee is 0 here and the shop agrees
+  -- the delivery fee and time with the customer by phone or WhatsApp.
+  -- A zone that is given must exist and be active.
+  if p_delivery_zone_id is not null then
+    select * into v_zone
+    from public.delivery_zones
+    where id = p_delivery_zone_id and is_active;
+    if not found then
+      raise exception 'invalid_delivery_zone';
+    end if;
   end if;
 
   select * into v_settings from public.store_settings where id;
@@ -443,7 +455,7 @@ begin
   join public.product_variants pv on pv.id = c.variant_id
   join public.products p on p.id = pv.product_id;
 
-  v_fee := v_zone.fee;
+  v_fee := coalesce(v_zone.fee, 0);
   if v_settings.free_delivery_threshold is not null
      and v_subtotal >= v_settings.free_delivery_threshold then
     v_fee := 0;
@@ -460,7 +472,7 @@ begin
     btrim(p_customer_phone),
     nullif(btrim(p_customer_email), ''),
     v_zone.id,
-    coalesce(nullif(v_zone.name_fr, ''), v_zone.name_en),
+    coalesce(nullif(v_zone.name_fr, ''), v_zone.name_en),  -- NULL without a zone
     btrim(p_delivery_address),
     nullif(btrim(p_note), ''),
     v_subtotal, v_fee, v_subtotal + v_fee,

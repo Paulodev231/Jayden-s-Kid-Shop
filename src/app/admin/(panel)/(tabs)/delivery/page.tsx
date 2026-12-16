@@ -13,7 +13,7 @@ export default function DeliveryPage() {
       <PageHeader
         title="Delivery zones"
         back={{ href: "/admin/more", label: "More" }}
-        subtitle="Customers pick one at checkout; its fee is added to the total."
+        subtitle="Optional. With no zones, customers just give their address and you agree the delivery fee and time by phone or WhatsApp. If you add zones, customers must pick one at checkout and its fee is added to the total."
       />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[24px] bg-white ring-1 ring-line" />}>
         <ZonesData />

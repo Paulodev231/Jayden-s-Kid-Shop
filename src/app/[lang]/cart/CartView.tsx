@@ -34,14 +34,14 @@ export function CartView({
 
   if (!lines.length) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-[28px] bg-pink-50 px-6 py-14 text-center">
-        <span className="grid size-16 place-items-center rounded-full bg-white text-pink-500">
+      <div className="card flex flex-col items-center gap-4 rounded-[32px] px-6 py-14 text-center">
+        <span className="grid size-16 place-items-center rounded-full bg-pink-50 text-pink-500">
           <BagIcon className="size-8" />
         </span>
         <p className="text-lg font-bold">{t.empty}</p>
         <Link
           href={`/${locale}/shop`}
-          className="inline-flex min-h-13 items-center gap-2 rounded-full bg-pink-500 px-7 font-extrabold text-white no-underline shadow-pink"
+          className="btn-primary inline-flex min-h-14 items-center gap-2 rounded-full px-7 font-extrabold no-underline"
         >
           {t.continue}
           <ArrowRightIcon className="size-5" />
@@ -55,7 +55,7 @@ export function CartView({
 
   return (
     <div className="flex flex-col gap-5">
-      <ul className="flex flex-col divide-y divide-line rounded-[24px] bg-white px-4 shadow-soft ring-1 ring-line">
+      <ul className="card flex flex-col divide-y divide-line rounded-[28px] px-4 sm:px-5">
         {lines.map((l) => {
           const name = tx(l.name, locale);
           const gone = unavailable.has(l.variantId);
@@ -63,7 +63,7 @@ export function CartView({
             <li key={l.variantId} className="flex gap-3 py-4">
               <Link
                 href={`/${locale}/p/${l.slug}`}
-                className={`relative size-22 shrink-0 overflow-hidden rounded-2xl bg-pink-50 ${gone ? "opacity-50" : ""}`}
+                className={`relative size-22 shrink-0 overflow-hidden rounded-[18px] bg-gradient-to-b from-pink-50 to-blue-50 ${gone ? "opacity-50" : ""}`}
               >
                 {l.image ? (
                   <Image src={productImageUrl(l.image)} alt="" fill sizes="96px" className="object-cover" />
@@ -88,7 +88,7 @@ export function CartView({
                 ) : null}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   {!gone ? (
-                    <div className="flex items-center rounded-full ring-1 ring-line">
+                    <div className="flex items-center rounded-full bg-white ring-1 ring-ink/10">
                       <button
                         type="button"
                         aria-label={`− ${name}`}
@@ -127,7 +127,7 @@ export function CartView({
         })}
       </ul>
 
-      <div className="flex flex-col gap-3 rounded-[24px] bg-surface p-5">
+      <div className="glass flex flex-col gap-3 rounded-[28px] p-5 sm:p-6">
         <div className="flex items-baseline justify-between">
           <span className="text-lg font-bold">{t.subtotal}</span>
           <span className="text-2xl font-extrabold tabular-nums">{formatFCFA(subtotal)}</span>
@@ -140,7 +140,7 @@ export function CartView({
         ) : (
           <Link
             href={`/${locale}/checkout`}
-            className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-pink-500 px-6 text-[17px] font-extrabold text-white no-underline shadow-pink"
+            className="btn-primary inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-extrabold no-underline"
           >
             {t.checkout}
             <ArrowRightIcon className="size-5" />

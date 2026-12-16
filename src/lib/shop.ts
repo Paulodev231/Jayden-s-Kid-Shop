@@ -63,6 +63,8 @@ export type ShopSettings = {
   city: string | null;
   phones: string[];
   email: string | null;
+  /** 9-digit number for WhatsApp links, or null (buttons hidden). */
+  whatsapp: string | null;
   freeDeliveryThreshold: number | null;
   orderExpiryMinutes: number;
   /** Only networks that have a number. The list drives all payment copy. */
@@ -180,6 +182,7 @@ export async function getShopSettings(): Promise<ShopSettings> {
     city: null,
     phones: [],
     email: null,
+    whatsapp: null,
     freeDeliveryThreshold: null,
     orderExpiryMinutes: 1440,
     networks: [],
@@ -203,6 +206,7 @@ export async function getShopSettings(): Promise<ShopSettings> {
     city: data.city,
     phones: data.contact_phones,
     email: data.shop_email,
+    whatsapp: data.whatsapp_number,
     freeDeliveryThreshold: data.free_delivery_threshold,
     orderExpiryMinutes: data.order_expiry_minutes,
     networks,

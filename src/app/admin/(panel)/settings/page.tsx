@@ -24,7 +24,7 @@ async function SettingsData() {
   const { data } = await supabase
     .from("store_settings")
     .select(
-      "mtn_momo_number, mtn_payee_name, orange_money_number, orange_payee_name, address, city, contact_phones, shop_email, free_delivery_threshold, order_expiry_minutes",
+      "mtn_momo_number, mtn_payee_name, orange_money_number, orange_payee_name, address, city, contact_phones, whatsapp_number, shop_email, free_delivery_threshold, order_expiry_minutes",
     )
     .eq("id", true)
     .single();

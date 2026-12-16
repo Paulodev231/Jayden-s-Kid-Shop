@@ -12,11 +12,15 @@ import mark from "@/assets/brand/mark.png";
 export function BrandLockup({
   size = "md",
   preload = false,
+  tone = "light",
 }: {
   size?: "md" | "lg";
   preload?: boolean;
+  /** "dark": on the night-blue footer, lighter tints of the same brand hues. */
+  tone?: "light" | "dark";
 }) {
   const md = size === "md";
+  const dark = tone === "dark";
   return (
     <span className="inline-flex items-center gap-2.5">
       <Image
@@ -28,12 +32,12 @@ export function BrandLockup({
       />
       <span className="flex flex-col leading-none">
         <span
-          className={`font-extrabold tracking-tight text-blue-500 ${md ? "text-[21px]" : "text-[26px]"}`}
+          className={`font-extrabold tracking-tight ${dark ? "text-blue-300" : "text-blue-500"} ${md ? "text-[21px]" : "text-[26px]"}`}
         >
           Jayden&rsquo;s
         </span>
         <span
-          className={`font-extrabold tracking-tight text-pink-500 ${md ? "text-[15px]" : "text-[19px]"}`}
+          className={`font-extrabold tracking-tight ${dark ? "text-pink-300" : "text-pink-500"} ${md ? "text-[15px]" : "text-[19px]"}`}
         >
           Kids Shop
         </span>

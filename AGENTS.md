@@ -26,7 +26,7 @@ Non-negotiable. Getting these wrong leaks customer names, phones and addresses.
 4. Validate every input server-side, even if the UI validates it too.
 5. Money is integer FCFA. Format with `formatFCFA` (`src/lib/money.ts`). Never floats.
 6. Sizes sort by `size_options.position`, never alphabetically.
-7. Payment networks are driven by `store_settings`. Never hardcode "MTN" or "Orange" in markup or copy.
+7. Payment networks are driven by `store_settings`. Never hardcode "MTN" or "Orange" in markup or copy. The WhatsApp number also comes from `store_settings.whatsapp_number`; WhatsApp buttons render nothing when it is empty. Delivery zones are optional: with none, `create_order` takes a null zone and delivery is agreed by phone.
 8. Never invent business facts. Write `[NEEDS FACT: ...]` instead.
 9. Brand colours come from the logo (`globals.css`). `blue-500` fails contrast as text: use `text-blue-600` for text, `blue-500` for fills (or bold text 19px+). On tinted backgrounds use `pink-600` for pink text.
 10. The database is defined in `supabase/schema.sql` (tested by `supabase/tests/`). Orders are created only via the `create_order` SQL function. Regenerate `src/lib/database.types.ts` after schema changes.

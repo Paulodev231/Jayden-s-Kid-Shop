@@ -17,6 +17,7 @@ type Settings = {
   address: string | null;
   city: string | null;
   contact_phones: string[];
+  whatsapp_number: string | null;
   shop_email: string | null;
   free_delivery_threshold: number | null;
   order_expiry_minutes: number;
@@ -46,6 +47,7 @@ function toForm(s: Settings) {
     phone1: phones[0],
     phone2: phones[1],
     phone3: phones[2],
+    whatsapp_number: readable(s.whatsapp_number),
     shop_email: s.shop_email ?? "",
     free_delivery_threshold: s.free_delivery_threshold ? String(s.free_delivery_threshold) : "",
     order_expiry_minutes: String(s.order_expiry_minutes),
@@ -85,6 +87,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       phone1: tidy(v.phone1),
       phone2: tidy(v.phone2),
       phone3: tidy(v.phone3),
+      whatsapp_number: tidy(v.whatsapp_number),
     };
     setV(next);
     setSaved(next);
@@ -120,6 +123,13 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         <Field id="phone1" label="Phone 1" {...phone} {...field("phone1")} />
         <Field id="phone2" label="Phone 2" {...phone} {...field("phone2")} />
         <Field id="phone3" label="Phone 3 (optional)" {...phone} {...field("phone3")} />
+        <Field
+          id="whatsapp"
+          label="WhatsApp number"
+          hint="Customers tap the WhatsApp button to message this number. Leave empty to hide the button."
+          {...phone}
+          {...field("whatsapp_number")}
+        />
         <Field id="email" label="Shop email (optional)" type="email" inputMode="email" autoCapitalize="none" {...field("shop_email")} />
       </Section>
 
@@ -127,7 +137,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         <MoneyField
           id="free-delivery"
           label="Free delivery from (optional)"
-          hint="Orders at or above this amount get free delivery. Leave empty for never."
+          hint="Only used with delivery zones that have a fee. Orders at or above this amount get free delivery. Leave empty for never."
           placeholder="No free delivery"
           value={v.free_delivery_threshold}
           onChange={(digits) => {

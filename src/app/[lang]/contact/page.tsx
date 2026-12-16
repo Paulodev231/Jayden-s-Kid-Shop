@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { ClockIcon, MapPinIcon, PhoneIcon, TruckIcon, WalletIcon } from "@/components/icons";
+import { ClockIcon, MapPinIcon, PhoneIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/icons";
+import { PageHero } from "@/components/shop/Heading";
+import { WhatsAppButton } from "@/components/shop/WhatsAppButton";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { tx } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
@@ -19,11 +21,21 @@ export default async function ContactPage() {
   const t = dict.contact;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-6 sm:px-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
-        <p className="mt-2 text-lg text-ink-muted">{t.intro}</p>
-      </div>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 sm:px-6">
+      <PageHero eyebrow={t.eyebrow} title={t.title} intro={t.intro} />
+
+      {settings.whatsapp ? (
+        <section className="flex flex-col gap-4 rounded-[28px] bg-gradient-to-br from-wa-50 to-white p-6 shadow-[0_0_0_1px_rgb(11_122_67/0.12)] sm:flex-row sm:items-center">
+          <span className="btn-wa grid size-12 shrink-0 place-items-center rounded-full">
+            <WhatsAppIcon className="size-6" />
+          </span>
+          <div className="flex-1">
+            <h2 className="font-display text-xl font-semibold">{dict.home.waTitle}</h2>
+            <p className="mt-1 text-[15px] text-ink-muted">{dict.home.waText}</p>
+          </div>
+          <WhatsAppButton number={settings.whatsapp} message={dict.common.waHello} label={t.whatsappTitle} />
+        </section>
+      ) : null}
 
       {settings.phones.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -31,9 +43,9 @@ export default async function ContactPage() {
             <li key={p}>
               <a
                 href={telHref(p)}
-                className="flex min-h-[76px] items-center gap-4 rounded-2xl bg-white p-3 text-ink no-underline shadow-soft ring-1 ring-line active:scale-[0.98]"
+                className="card flex min-h-[84px] items-center gap-4 rounded-[24px] p-4 text-ink no-underline transition-transform active:scale-[0.98]"
               >
-                <span className={`grid size-12 place-items-center rounded-full text-white ${i % 2 ? "bg-blue-500" : "bg-pink-500 shadow-pink"}`}>
+                <span className={`grid size-12 place-items-center rounded-full text-white ${i % 2 ? "bg-gradient-to-b from-blue-500 to-blue-600 shadow-blue" : "btn-primary"}`}>
                   <PhoneIcon className="size-[22px]" />
                 </span>
                 <span className="flex flex-col">
@@ -80,7 +92,7 @@ export default async function ContactPage() {
           ) : (
             <p>{t.deliveryEmpty}</p>
           )}
-          {settings.freeDeliveryThreshold ? (
+          {zones.length && settings.freeDeliveryThreshold ? (
             <p className="mt-2 font-bold text-pink-700">
               {fill(dict.checkout.freeFrom, { amount: formatFCFA(settings.freeDeliveryThreshold) })}
             </p>
@@ -96,14 +108,14 @@ export default async function ContactPage() {
 
 function Info({ icon, title, tone, children }: { icon: ReactNode; title: string; tone: "pink" | "blue"; children: ReactNode }) {
   return (
-    <section className="flex gap-4 rounded-[24px] bg-surface p-5">
+    <section className="glass flex gap-4 rounded-[26px] p-5">
       <span
-        className={`grid size-12 shrink-0 place-items-center rounded-full bg-white ${tone === "pink" ? "text-pink-600" : "text-blue-600"}`}
+        className={`grid size-12 shrink-0 place-items-center rounded-full ${tone === "pink" ? "bg-pink-50 text-pink-600" : "bg-blue-50 text-blue-600"}`}
       >
         {icon}
       </span>
       <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-ink-muted">
-        <h2 className="mb-1 text-lg font-extrabold text-ink">{title}</h2>
+        <h2 className="mb-1 font-display text-xl font-semibold text-ink">{title}</h2>
         {children}
       </div>
     </section>

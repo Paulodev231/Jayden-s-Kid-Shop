@@ -15,7 +15,9 @@
     "home": "Accueil",
     "shop": "Boutique",
     "sizeGuide": "Guide des tailles",
-    "contact": "Contact"
+    "contact": "Contact",
+    "whatsapp": "WhatsApp",
+    "sizeGuideShort": "Tailles"
   },
   "common": {
     "soldOut": "Épuisé",
@@ -26,11 +28,14 @@
     "copy": "Copier",
     "copied": "Copié",
     "close": "Fermer",
-    "returnsNote": "Pas de retour ni de remboursement : vérifiez bien la taille avant de commander."
+    "returnsNote": "Pas de retour ni de remboursement : vérifiez bien la taille avant de commander.",
+    "whatsappCta": "Écrire sur WhatsApp",
+    "whatsappLabel": "Nous écrire sur WhatsApp",
+    "waHello": "Bonjour Jayden's Kids Shop !"
   },
   "home": {
     "headingBefore": "Vêtements pour enfants, ",
-    "headingAccent": "de 3 à 12 ans.",
+    "headingAccent": "jusqu'à 12 ans.",
     "body": "Choisissez la taille, commandez depuis votre téléphone et payez par Mobile Money.",
     "shopCta": "Voir la boutique",
     "sizeGuideCta": "Guide des tailles",
@@ -41,14 +46,38 @@
     "emptyShop": "Les premiers articles arrivent très bientôt.",
     "howTitle": "Comment commander",
     "steps": [
-      { "title": "Choisissez", "text": "Trouvez l'article et vérifiez la taille avec le guide des tailles." },
-      { "title": "Commandez", "text": "Indiquez votre numéro de téléphone et votre adresse de livraison." },
-      { "title": "Payez par Mobile Money", "text": "Envoyez le montant au numéro affiché. Nous confirmons dès réception." },
-      { "title": "Recevez", "text": "Nous livrons votre commande à l'adresse indiquée." }
+      {
+        "title": "Choisissez",
+        "text": "Trouvez l'article et vérifiez la taille avec le guide des tailles."
+      },
+      {
+        "title": "Commandez",
+        "text": "Indiquez votre numéro de téléphone et votre adresse de livraison."
+      },
+      {
+        "title": "Payez par Mobile Money",
+        "text": "Envoyez le montant au numéro affiché. Nous confirmons dès réception."
+      },
+      {
+        "title": "Recevez",
+        "text": "Nous livrons votre commande à l'adresse indiquée."
+      }
     ],
     "callTitle": "Une question ? Appelez-nous.",
     "addressTitle": "Notre adresse",
-    "alwaysOpen": "Boutique en ligne ouverte 24 h/24, 7 j/7."
+    "alwaysOpen": "Boutique en ligne ouverte 24 h/24, 7 j/7.",
+    "eyebrow": "Boutique pour enfants · Yaoundé",
+    "chips": [
+      "Paiement Mobile Money",
+      "Guide des tailles en cm",
+      "Ouvert 24 h/24 en ligne"
+    ],
+    "categoriesEyebrow": "Explorer",
+    "newEyebrow": "La collection",
+    "howEyebrow": "Simple et rapide",
+    "contactEyebrow": "On vous répond",
+    "waTitle": "Une question ? Écrivez-nous sur WhatsApp.",
+    "waText": "Taille, disponibilité, livraison : envoyez-nous un message, nous vous répondons."
   },
   "shop": {
     "title": "Boutique",
@@ -64,7 +93,9 @@
     "countMany": "{n} articles",
     "none": "Aucun article ne correspond à ces filtres.",
     "reset": "Effacer les filtres",
-    "empty": "Les premiers articles arrivent très bientôt."
+    "empty": "Les premiers articles arrivent très bientôt.",
+    "eyebrow": "Toute la collection",
+    "intro": "Filtrez par catégorie ou par taille, puis choisissez la taille exacte sur la fiche article."
   },
   "product": {
     "size": "Taille",
@@ -85,7 +116,9 @@
     "noPhoto": "Photo à venir",
     "backToShop": "Boutique",
     "decrease": "Diminuer la quantité",
-    "increase": "Augmenter la quantité"
+    "increase": "Augmenter la quantité",
+    "askWhatsapp": "Une question ? Écrivez-nous",
+    "waAbout": "Bonjour, j'ai une question sur cet article : {name} ({url})"
   },
   "sizeGuide": {
     "title": "Guide des tailles",
@@ -99,21 +132,23 @@
     "howHeight": "Stature : debout, pieds nus, dos contre un mur, du sol au sommet de la tête.",
     "howChest": "Poitrine : sous les bras, autour de la partie la plus large.",
     "howWaist": "Tour de taille : autour du ventre, au niveau du nombril.",
-    "empty": "Le guide des tailles arrive bientôt."
+    "empty": "Le guide des tailles arrive bientôt.",
+    "eyebrow": "Bien choisir sa taille"
   },
   "cart": {
     "title": "Panier",
     "empty": "Votre panier est vide.",
     "continue": "Continuer mes achats",
     "subtotal": "Sous-total",
-    "deliveryLater": "Les frais de livraison s'ajoutent à l'étape suivante.",
+    "deliveryLater": "Frais de livraison non inclus.",
     "checkout": "Commander",
     "remove": "Retirer",
     "removeLabel": "Retirer {name} du panier",
     "unavailable": "N'est plus disponible : retirez-le pour continuer.",
     "reduced": "Il n'en reste que {n} : quantité ajustée.",
     "updating": "Mise à jour…",
-    "sizeLabel": "Taille {size}"
+    "sizeLabel": "Taille {size}",
+    "eyebrow": "Votre sélection"
   },
   "checkout": {
     "title": "Finaliser la commande",
@@ -149,7 +184,10 @@
     "errNetwork": "Connexion perdue. Vos informations sont conservées : réessayez.",
     "errGeneric": "La commande n'a pas pu être enregistrée. Réessayez ou appelez-nous.",
     "closed": "Les commandes en ligne ouvrent très bientôt. En attendant, appelez-nous pour commander.",
-    "emptyCart": "Votre panier est vide."
+    "emptyCart": "Votre panier est vide.",
+    "deliveryLater": "À convenir par téléphone",
+    "deliveryAgreed": "Pas de frais de livraison à payer maintenant : nous vous appelons ou vous écrivons sur WhatsApp pour convenir du prix et du délai de livraison.",
+    "eyebrow": "Dernière étape"
   },
   "order": {
     "title": "Commande {n}",
@@ -195,7 +233,10 @@
     "keepLink": "Gardez cette page : elle affiche toujours l'état de votre commande.",
     "copyLink": "Copier le lien",
     "questions": "Une question sur votre commande ? Appelez-nous en donnant la référence {ref}.",
-    "notFound": "Commande introuvable. Vérifiez le lien reçu ou appelez-nous."
+    "notFound": "Commande introuvable. Vérifiez le lien reçu ou appelez-nous.",
+    "waAbout": "Bonjour, j'ai une question sur ma commande {ref}.",
+    "deliveryAgreed": "À convenir par téléphone ou WhatsApp",
+    "amountNote": "Ce montant couvre les articles. Nous vous contactons pour la livraison."
   },
   "contact": {
     "title": "Contact et infos",
@@ -205,9 +246,11 @@
     "paymentTitle": "Paiement",
     "paymentText": "Le paiement se fait par Mobile Money, après la commande. Le numéro et le montant exact s'affichent sur la page de votre commande.",
     "deliveryTitle": "Livraison",
-    "deliveryEmpty": "Les zones de livraison seront bientôt indiquées ici.",
+    "deliveryEmpty": "Après votre commande, nous vous appelons ou vous écrivons sur WhatsApp pour convenir du prix et du délai de livraison.",
     "returnsTitle": "Retours et remboursements",
-    "returnsText": "Les articles ne sont ni repris ni remboursés. Vérifiez la taille avec le guide des tailles avant de commander."
+    "returnsText": "Les articles ne sont ni repris ni remboursés. Vérifiez la taille avec le guide des tailles avant de commander.",
+    "eyebrow": "Nous joindre",
+    "whatsappTitle": "WhatsApp"
   },
   "notFound": {
     "title": "Page introuvable",

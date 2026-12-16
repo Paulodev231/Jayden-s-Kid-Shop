@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { CheckIcon, ClockIcon, PhoneIcon, TruckIcon, WalletIcon } from "@/components/icons";
 import { CopyButton } from "@/components/shop/CopyButton";
+import { WhatsAppButton } from "@/components/shop/WhatsAppButton";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { fill, formatDateTime } from "@/i18n/format";
 import { pick } from "@/lib/catalogue";
@@ -24,8 +25,8 @@ const TOKEN = /^[0-9a-f]{64}$/;
 
 export default function OrderPage({ params }: PageProps<"/[lang]/order/[token]">) {
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-6 sm:px-6">
-      <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-[28px] bg-surface" />}>
+    <div className="mx-auto max-w-2xl px-4 pt-6 sm:px-6 sm:pt-10">
+      <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-[32px] bg-white/60" />}>
         <OrderView params={params} />
       </Suspense>
     </div>
@@ -58,7 +59,7 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
   const order = TOKEN.test(token) ? await loadOrder(token) : null;
 
   if (!order) {
-    return <p className="rounded-[24px] bg-pink-50 px-6 py-10 text-center text-lg font-bold text-pink-700">{t.notFound}</p>;
+    return <p className="card rounded-[28px] px-6 py-10 text-center text-lg font-bold text-pink-700">{t.notFound}</p>;
   }
 
   const status = order.status as Status;
@@ -72,15 +73,19 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
         ? "bg-pink-50 text-pink-700"
         : "bg-blue-50 text-blue-700";
   const waiting = status === "awaiting_payment" || status === "payment_claimed";
+  // No zone: the delivery fee and time are agreed by phone/WhatsApp.
+  const agreeLater = !order.delivery_zone_name;
 
   return (
     <div className="flex flex-col gap-5">
       {waiting ? <AutoRefresh /> : null}
 
       <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">{fill(t.title, { n: ref })}</h1>
-        <div className={`flex items-start gap-3 rounded-[24px] p-4 ${tone}`} role="status">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-white">
+        <h1 className="font-display text-[2.2rem] leading-tight font-semibold tracking-[-0.02em] sm:text-5xl">
+          {fill(t.title, { n: ref })}
+        </h1>
+        <div className={`flex items-start gap-3 rounded-[26px] p-4 ring-1 ring-white ${tone}`} role="status">
+          <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-soft">
             {status === "awaiting_payment" ? (
               <WalletIcon className="size-5" />
             ) : status === "payment_claimed" ? (
@@ -99,19 +104,20 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
       </div>
 
       {status === "awaiting_payment" ? (
-        <section aria-labelledby="pay-title" className="flex flex-col gap-4 rounded-[28px] bg-white p-5 shadow-soft ring-1 ring-line">
-          <h2 id="pay-title" className="text-xl font-extrabold">
+        <section aria-labelledby="pay-title" className="card flex flex-col gap-5 rounded-[32px] p-5 sm:p-7">
+          <h2 id="pay-title" className="font-display text-2xl font-semibold">
             {t.payTitle}
           </h2>
 
           <Row label={t.amount}>
-            <span className="text-3xl font-extrabold tabular-nums">{formatFCFA(order.total)}</span>
+            <span className="text-[2.1rem] leading-none font-extrabold tabular-nums">{formatFCFA(order.total)}</span>
             <CopyButton value={String(order.total)} label={dict.common.copy} copied={dict.common.copied} ariaLabel={`${dict.common.copy} ${t.amount}`} />
           </Row>
+          {agreeLater ? <p className="-mt-2 text-sm font-bold text-blue-700">{t.amountNote}</p> : null}
 
           {settings.networks.length ? (
             settings.networks.map((n) => (
-              <div key={n.id} className="flex flex-col gap-1 rounded-2xl bg-surface p-4">
+              <div key={n.id} className="flex flex-col gap-1 rounded-[22px] bg-gradient-to-br from-pink-50 to-blue-50 p-4 ring-1 ring-white">
                 <p className="text-sm font-extrabold tracking-wide text-ink-muted uppercase">{n.name}</p>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-2xl font-extrabold tracking-wide tabular-nums">{formatCameroonPhone(n.number)}</span>
@@ -154,8 +160,8 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="items-title" className="flex flex-col gap-3 rounded-[24px] bg-surface p-5">
-        <h2 id="items-title" className="text-lg font-extrabold">
+      <section aria-labelledby="items-title" className="glass flex flex-col gap-3 rounded-[28px] p-5 sm:p-6">
+        <h2 id="items-title" className="font-display text-xl font-semibold">
           {t.items}
         </h2>
         <ul className="flex flex-col gap-2">
@@ -179,7 +185,9 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
           </div>
           <div className="flex justify-between">
             <dt>{t.deliveryFee}</dt>
-            <dd className="font-bold tabular-nums">{order.delivery_fee ? formatFCFA(order.delivery_fee) : dict.common.free}</dd>
+            <dd className={agreeLater ? "text-right font-bold text-ink-muted" : "font-bold tabular-nums"}>
+              {agreeLater ? t.deliveryAgreed : order.delivery_fee ? formatFCFA(order.delivery_fee) : dict.common.free}
+            </dd>
           </div>
           <div className="flex justify-between text-lg">
             <dt className="font-extrabold">{t.total}</dt>
@@ -189,25 +197,26 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
         <div className="border-t border-line pt-3 text-[15px]">
           <p className="font-extrabold">{t.deliveryTitle}</p>
           <p className="text-ink-muted">
-            {order.delivery_zone_name} · {order.delivery_address}
+            {agreeLater ? order.delivery_address : `${order.delivery_zone_name} · ${order.delivery_address}`}
           </p>
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 rounded-[24px] bg-blue-50 p-5">
+      <div className="flex flex-col gap-3 rounded-[28px] bg-blue-50 p-5 ring-1 ring-white">
         <p className="font-bold text-blue-700">{t.keepLink}</p>
         <CopyButton value="@url" label={t.copyLink} copied={dict.common.copied} className="w-fit" />
       </div>
 
-      {settings.phones.length ? (
+      {settings.phones.length || settings.whatsapp ? (
         <div className="flex flex-col gap-3">
           <p className="text-[15px] font-semibold">{fill(t.questions, { ref })}</p>
+          <WhatsAppButton number={settings.whatsapp} message={fill(t.waAbout, { ref })} label={dict.common.whatsappCta} className="w-full sm:w-fit" />
           <div className="flex flex-wrap gap-2">
             {settings.phones.map((p) => (
               <a
                 key={p}
                 href={telHref(p)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 font-extrabold text-ink no-underline ring-1 ring-line"
+                className="card inline-flex min-h-12 items-center gap-2 rounded-full px-5 font-extrabold text-ink no-underline"
               >
                 <PhoneIcon className="size-[18px] text-pink-500" />
                 <span className="tabular-nums">{formatCameroonPhone(p)}</span>

@@ -47,7 +47,7 @@ async function ProductsData() {
       <div className="rounded-[24px] bg-white p-5 shadow-soft ring-1 ring-line">
         <p className="font-extrabold">Add your sizes first</p>
         <p className="mt-1 text-[15px] text-ink-muted">
-          Every product needs a size group (for example “Ages 3–12”) so you can enter stock per size.
+          Every product needs a size group (for example “Kids up to 12”) so you can enter stock per size.
         </p>
         <Link href="/admin/sizes" className={`${buttonStyles.secondary} mt-4 no-underline`}>
           Go to Sizes

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { RulerIcon } from "@/components/icons";
+import { PageHero } from "@/components/shop/Heading";
 import { HowToMeasure, SizeTable } from "@/components/shop/SizeTable";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { tx } from "@/lib/catalogue";
@@ -19,27 +19,21 @@ export default async function SizeGuidePage() {
   const groups = catalogue.sizeGroups.filter((g) => g.options.length && (used.size === 0 || used.has(g.id)));
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 pt-6 sm:px-6">
-      <div className="flex flex-col gap-3">
-        <span className="grid size-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
-          <RulerIcon className="size-7" />
-        </span>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t.title}</h1>
-        <p className="text-lg leading-relaxed text-ink-muted">{t.intro}</p>
-      </div>
+    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 sm:px-6">
+      <PageHero eyebrow={t.eyebrow} title={t.title} intro={t.intro} />
 
       {groups.length ? (
         groups.map((g) => (
           <section key={g.id} className="flex flex-col gap-3">
-            {groups.length > 1 ? <h2 className="text-xl font-extrabold">{tx(g.name, locale)}</h2> : null}
+            {groups.length > 1 ? <h2 className="font-display text-2xl font-semibold">{tx(g.name, locale)}</h2> : null}
             <SizeTable group={g} locale={locale} t={t} />
           </section>
         ))
       ) : (
-        <p className="rounded-[24px] bg-blue-50 px-6 py-10 text-center text-lg font-bold text-blue-700">{t.empty}</p>
+        <p className="card rounded-[28px] px-6 py-10 text-center text-lg font-bold text-blue-700">{t.empty}</p>
       )}
 
-      <div className="rounded-[24px] bg-surface p-5 sm:p-6">
+      <div className="glass rounded-[28px] p-5 sm:p-7">
         <HowToMeasure t={t} />
       </div>
       <p className="rounded-2xl bg-pink-50 px-5 py-4 text-[15px] font-bold text-pink-700">{dict.common.returnsNote}</p>

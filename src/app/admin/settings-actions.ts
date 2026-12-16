@@ -26,6 +26,7 @@ export async function saveSettings(input: {
   address: unknown;
   city: unknown;
   contact_phones: unknown;
+  whatsapp_number: unknown;
   shop_email: unknown;
   free_delivery_threshold: unknown;
   order_expiry_minutes: unknown;
@@ -67,6 +68,7 @@ export async function saveSettings(input: {
       address: text(input.address, "Address", { max: 200 }),
       city: text(input.city, "City", { max: 80 }),
       contact_phones,
+      whatsapp_number: phoneOrNull(input.whatsapp_number, "WhatsApp number"),
       shop_email,
       free_delivery_threshold: int(input.free_delivery_threshold, "Free delivery from", {
         min: 1,

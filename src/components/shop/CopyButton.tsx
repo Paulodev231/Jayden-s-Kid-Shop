@@ -42,7 +42,7 @@ export function CopyButton({
       onClick={copy}
       aria-label={ariaLabel ? `${ariaLabel}${done ? ` (${copied})` : ""}` : undefined}
       className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-extrabold transition-colors ${
-        done ? "bg-blue-600 text-white" : "bg-white text-blue-700 ring-1 ring-blue-200"
+        done ? "bg-blue-600 text-white" : "bg-white text-blue-700 shadow-soft ring-1 ring-blue-200"
       } ${className}`}
     >
       {done ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}

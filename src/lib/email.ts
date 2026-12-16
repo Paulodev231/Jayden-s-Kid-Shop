@@ -99,7 +99,7 @@ export async function notifyNewOrder(orderId: string) {
       `New order ${ref} · ${formatFCFA(order.total)}`,
       layout(
         `New order ${ref}`,
-        `<p style="margin:0 0 12px">${esc(order.customer_name)} · ${formatCameroonPhone(order.customer_phone)}<br>${esc(order.delivery_zone_name)} · ${esc(order.delivery_address)}</p>
+        `<p style="margin:0 0 12px">${esc(order.customer_name)} · ${formatCameroonPhone(order.customer_phone)}<br>${esc(order.delivery_zone_name ?? "Delivery fee to agree by phone")} · ${esc(order.delivery_address)}</p>
 ${itemsTable(data, "en")}
 <p style="margin:12px 0 0;color:#5a6072">Waiting for payment. You'll get another email if the customer says they've paid.</p>
 ${button(`${siteUrl()}/admin/orders/${order.id}`, "Open in admin")}`,

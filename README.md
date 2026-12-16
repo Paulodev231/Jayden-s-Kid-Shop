@@ -7,12 +7,13 @@ the money arrived and manages everything from an admin app on her phone.
 **Where we are:** the whole shop is built. Customers can browse, check the
 size guide, order and see how to pay; the owner confirms payments and sends
 orders from the admin on her phone. What's left is the shop's real content:
-products, photos, sizes, delivery zones and the Mobile Money number (step 12),
+products, photos, sizes, the Mobile Money number and the WhatsApp number (step 12),
 and the open questions in **Before opening** below.
 
-> **Already set up before?** This update needs **no database change**. The
-> code is already on `main`, so Vercel rebuilds by itself. If you skipped the
-> last update, run `supabase/schema.sql` again (step 3): it is safe to re-run.
+> **Already set up before?** This update **needs a database change**: run
+> `supabase/schema.sql` again (step 3, it is safe to re-run). It adds the
+> WhatsApp number setting and makes delivery zones optional. The code is
+> already on `main`, so Vercel rebuilds by itself.
 
 ---
 
@@ -246,9 +247,12 @@ straight to it. In this order:
    and the **name on that account**, exactly as customers see it when they
    send money. Leave **Orange Money** empty until there is a number: the shop
    only shows networks that have one. Check the address and phone numbers,
-   choose when unpaid orders are cancelled, then tap **Save**.
-2. **More → Delivery zones.** Add each area you deliver to, with its fee
-   (type `0` for free) and how long it takes.
+   Enter the **WhatsApp number** (the green buttons on the site stay hidden
+   until it is set). Choose when unpaid orders are cancelled, then tap **Save**.
+2. **More → Delivery zones: optional, you can skip it.** With no zones, the
+   customer pays only for the clothes and you agree the delivery fee and time
+   with them by phone or WhatsApp. If you ever add zones, the customer picks
+   one at checkout and its fee is added to what they pay.
 3. **Sizes.** Tap **New size group** (for example *Enfants 3–12 ans*), then
    **Add a size** for each size, smallest first. Add the height, chest and
    waist in cm: they become the size guide customers check before paying.
@@ -276,11 +280,12 @@ the checkout page, to see what customers see.
 
 What happens when a customer orders:
 
-1. They pick a size, fill in their name, phone and delivery zone, tick the
+1. They pick a size, fill in their name, phone and address, tick the
    no-returns box and tap **Valider la commande**. The items are now
    **reserved** (taken out of stock).
 2. Their order page shows the amount, your MoMo number and the order
-   reference (e.g. **#1042**), each with a **Copy** button.
+   reference (e.g. **#1042**), each with a **Copy** button, plus a
+   **WhatsApp** button that opens a chat with you about that order.
 3. After sending the money they tap **I have sent the payment**.
 
 What the owner does, from **Today** in the admin:
@@ -295,7 +300,9 @@ What the owner does, from **Today** in the admin:
 - After paying: **Mark as sent for delivery**, then **Mark as delivered**.
 - **Cancel order** puts the items back in stock.
 - Each order has **Call** and **WhatsApp** buttons for the customer, and
-  **Copy link** to resend them their order page.
+  **Copy link** to resend them their order page. Use them to agree the
+  delivery fee and time (the amount they paid does **not** include delivery
+  when you have no delivery zones).
 
 The customer's order page updates by itself, so they always see where
 their order is.
@@ -361,7 +368,7 @@ It opens like an app, with the shop's logo as the icon.
 | A photo says *"This photo format can't be read"* | Some phones save photos in a format browsers can't open | Take a screenshot of the photo and upload that, or change the camera setting to JPEG ("Most compatible" on iPhone) |
 | *"Couldn't save"* after uploading photos to a product | `schema.sql` is older than the code | Step 3 again with the latest file |
 | SQL error when running a file | Usually a partial copy | Make sure you used **Copy raw file**, and pasted into an *empty* query |
-| Checkout says *"Online ordering opens very soon"* | No Mobile Money number, or no delivery zone | Step 12, items 1 and 2 |
+| Checkout says *"Online ordering opens very soon"* | No Mobile Money number | Step 12, item 1 |
 | A change in the admin isn't on the shop yet | The shop keeps a copy for speed | Wait a minute and reload |
 | A customer says they paid but it isn't in your MoMo app | Money not sent yet, or sent to the wrong number | Tap **Not received yet** and call them; their order stays reserved until it expires |
 | Emails aren't arriving | Email is off, or the domain isn't verified in Resend | Step 14; check Vercel → **Logs** for lines starting `[email]` |
@@ -424,7 +431,9 @@ src/
     order-actions.ts       order status changes (paid, sent, delivered, cancel)
     settings-actions.ts    store settings
   components/              BrandLockup, LanguageSwitch, icons
-    shop/                  storefront header/footer, cards, sheet, size table
+    shop/                  storefront header/footer, cards, sheet, size table,
+                           Heading (page titles), WhatsAppButton,
+                           BottomNav (phone tab bar: Home, Shop, Sizes, Contact)
     admin/                 UI kit (ui.tsx), SaveBar, PhotoList, usePhotos
                            (compress + upload queue with per-photo retry)
   i18n/                    locale config + fr/en JSON dictionaries
@@ -475,13 +484,8 @@ Things only the shop can answer. The site works without them, but check
 each one:
 
 - **MoMo number and account name** customers pay to (Settings).
-- **Delivery zones, fees and times** (More → Delivery zones).
-- **Size measurements** in cm for the size guide (Sizes).
-- **Category names** (More → Categories).
-- **Do the shop phones take WhatsApp?** If yes, a WhatsApp button can be
-  added to the site.
-- **Hero text says "ages 3 to 12".** Change it if the range is different.
-- **A phone number can hold 3 unpaid orders at once**, to stop someone
-  blocking stock. Say if that number should change.
-- **Move Vercel to Pro** before real orders (see *Good to know*).
+- **WhatsApp number** (Settings). The buttons appear once it is set.
+- **Size measurements** in cm for the size guide (Sizes: one set per size,
+  shared by every garment in that size group).
+- **Category names** (More → Categories: add, rename, hide, reorder, delete).
 - **Email**: optional, needs a domain (step 14).

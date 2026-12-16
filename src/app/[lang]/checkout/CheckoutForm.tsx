@@ -90,6 +90,8 @@ export function CheckoutForm({
   const live = lines.filter((l) => !unavailable.has(l.variantId));
   const dropped = lines.filter((l) => unavailable.has(l.variantId));
   const subtotal = live.reduce((s, l) => s + l.price * l.qty, 0);
+  // No zones: the shop agrees the delivery fee and time by phone/WhatsApp.
+  const agreeLater = zones.length === 0;
   const zone = zones.find((z) => z.id === v.zoneId);
   const free = freeFrom !== null && subtotal >= freeFrom;
   const fee = zone ? (free ? 0 : zone.fee) : null;
@@ -100,7 +102,7 @@ export function CheckoutForm({
     if (v.name.trim().length < 2) e.name = t.errName;
     if (!normalizeCameroonPhone(v.phone)) e.phone = t.errPhone;
     if (v.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim())) e.email = t.errEmail;
-    if (!zone) e.zone = t.errZone;
+    if (!agreeLater && !zone) e.zone = t.errZone;
     if (v.address.trim().length < 3) e.address = t.errAddress;
     if (!policy) e.policy = t.errPolicy;
     return e;
@@ -121,7 +123,7 @@ export function CheckoutForm({
       phone: v.phone,
       email: v.email,
       address: v.address,
-      zoneId: v.zoneId,
+      zoneId: agreeLater ? "" : v.zoneId,
       note,
       website,
       policyAccepted: policy,
@@ -214,6 +216,9 @@ export function CheckoutForm({
       </Card>
 
       <Card title={t.deliveryTitle}>
+        {agreeLater ? (
+          <p className="rounded-2xl bg-blue-50 p-4 text-[15px] font-bold text-blue-700">{t.deliveryAgreed}</p>
+        ) : (
         <fieldset aria-invalid={Boolean(errors.zone)} tabIndex={-1} className="flex flex-col gap-2 outline-none">
           <legend className="sr-only">{t.deliveryTitle}</legend>
           {zones.map((z) => {
@@ -222,7 +227,7 @@ export function CheckoutForm({
               <label
                 key={z.id}
                 className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 ring-2 transition-colors ${
-                  checked ? "bg-blue-50 ring-blue-500" : "bg-white ring-line"
+                  checked ? "bg-blue-50 ring-blue-500" : "bg-white ring-ink/10"
                 }`}
               >
                 <input
@@ -245,7 +250,8 @@ export function CheckoutForm({
           })}
           {errors.zone ? <p className="text-sm font-bold text-pink-700">{errors.zone}</p> : null}
         </fieldset>
-        {freeFrom !== null && !free ? (
+        )}
+        {!agreeLater && freeFrom !== null && !free ? (
           <p className="text-sm font-bold text-pink-700">{fill(t.freeFrom, { amount: formatFCFA(freeFrom) })}</p>
         ) : null}
         <TextArea id="address" label={t.address} hint={t.addressHint} value={v.address} onChange={set("address")} error={errors.address} />
@@ -288,7 +294,9 @@ export function CheckoutForm({
           </div>
           <div className="flex justify-between">
             <dt>{t.deliveryFee}</dt>
-            <dd className="font-bold tabular-nums">{fee === null ? "–" : fee === 0 ? common.free : formatFCFA(fee)}</dd>
+            <dd className={agreeLater ? "text-right font-bold text-ink-muted" : "font-bold tabular-nums"}>
+              {agreeLater ? t.deliveryLater : fee === null ? "–" : fee === 0 ? common.free : formatFCFA(fee)}
+            </dd>
           </div>
           <div className="flex justify-between pt-1 text-xl">
             <dt className="font-extrabold">{t.total}</dt>
@@ -322,7 +330,7 @@ export function CheckoutForm({
       <button
         type="submit"
         disabled={submit.pending}
-        className="min-h-14 rounded-full bg-pink-500 px-6 text-lg font-extrabold text-white shadow-pink transition-transform active:scale-[0.98] disabled:opacity-60"
+        className="btn-primary min-h-15 rounded-full px-6 text-lg font-extrabold transition-transform active:scale-[0.98] disabled:opacity-60"
       >
         {submit.pending ? t.placing : `${t.placeOrder} · ${formatFCFA(total)}`}
       </button>
@@ -333,8 +341,8 @@ export function CheckoutForm({
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-[24px] bg-white p-5 shadow-soft ring-1 ring-line">
-      <h2 className="text-lg font-extrabold">{title}</h2>
+    <section className="card flex flex-col gap-4 rounded-[28px] p-5 sm:p-6">
+      <h2 className="font-display text-xl font-semibold">{title}</h2>
       {children}
     </section>
   );

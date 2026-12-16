@@ -319,7 +319,7 @@ export function ProductEditor({
               hint={
                 droppedStock
                   ? `Changing the group removes the stock entered for the old sizes (${droppedStock}).`
-                  : undefined
+                  : "The size guide measurements (height, chest, waist) are set once per size in the Sizes tab."
               }
               {...text("size_group_id")}
             >

@@ -173,7 +173,7 @@ export type Database = {
           delivery_address: string;
           delivery_fee: number;
           delivery_zone_id: string | null;
-          delivery_zone_name: string;
+          delivery_zone_name: string | null;
           expires_at: string;
           id: string;
           locale: string;
@@ -201,7 +201,7 @@ export type Database = {
           delivery_address: string;
           delivery_fee: number;
           delivery_zone_id?: string | null;
-          delivery_zone_name: string;
+          delivery_zone_name?: string | null;
           expires_at: string;
           id?: string;
           locale?: string;
@@ -228,7 +228,7 @@ export type Database = {
           delivery_address?: string;
           delivery_fee?: number;
           delivery_zone_id?: string | null;
-          delivery_zone_name?: string;
+          delivery_zone_name?: string | null;
           expires_at?: string;
           id?: string;
           locale?: string;
@@ -493,6 +493,7 @@ export type Database = {
           shop_email: string | null;
           shop_name: string;
           updated_at: string;
+          whatsapp_number: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -509,6 +510,7 @@ export type Database = {
           shop_email?: string | null;
           shop_name?: string;
           updated_at?: string;
+          whatsapp_number?: string | null;
         };
         Update: {
           address?: string | null;
@@ -524,6 +526,7 @@ export type Database = {
           shop_email?: string | null;
           shop_name?: string;
           updated_at?: string;
+          whatsapp_number?: string | null;
         };
         Relationships: [];
       };

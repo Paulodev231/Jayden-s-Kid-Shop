@@ -100,10 +100,10 @@ export function AddToCart({
                 }}
                 className={`relative min-h-12 min-w-16 rounded-2xl px-4 text-[16px] font-extrabold transition-colors ${
                   active
-                    ? "bg-ink text-white"
+                    ? "btn-dark"
                     : out
                       ? "bg-surface text-ink-muted line-through decoration-2"
-                      : "bg-white text-ink ring-1 ring-line hover:ring-ink/40"
+                      : "bg-white text-ink ring-1 ring-ink/10 hover:ring-ink/40"
                 }`}
               >
                 {tx(s.label, locale)}
@@ -119,7 +119,7 @@ export function AddToCart({
 
       {!soldOut ? (
         <div className="flex items-stretch gap-3">
-          <div className="flex items-center rounded-full ring-1 ring-line" role="group" aria-label={t.quantity}>
+          <div className="flex items-center rounded-full bg-white ring-1 ring-ink/10" role="group" aria-label={t.quantity}>
             <button
               type="button"
               aria-label={t.decrease}
@@ -145,7 +145,7 @@ export function AddToCart({
           <button
             type="button"
             onClick={add}
-            className="min-h-13 flex-1 rounded-full bg-pink-500 px-6 text-[17px] font-extrabold text-white shadow-pink transition-transform active:scale-[0.98]"
+            className="btn-primary min-h-14 flex-1 rounded-full px-6 text-[17px] font-extrabold transition-transform active:scale-[0.98]"
           >
             {t.addToCart}
           </button>

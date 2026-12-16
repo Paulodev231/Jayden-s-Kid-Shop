@@ -42,6 +42,11 @@ select public.create_order('fr','Awa','671250447',null,'50000000-0000-0000-0000-
 \echo '--- T8 free delivery threshold 10000: fee must be 0, total 15000'
 reset role; update store_settings set free_delivery_threshold = 10000; set role service_role;
 select public.create_order('en','Awa','671250447','awa@example.com','50000000-0000-0000-0000-000000000001','Rue 1','Merci','[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1}]',true) ->> 'total' as total_free_delivery;
+\echo '--- T8b no delivery zone: fee 0, zone name NULL (expect total 15000, zone_null t)'
+select public.create_order('fr','Awa','671250447',null,null,'Bastos, près de la pharmacie',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1}]',true) ->> 'total' as total_no_zone;
+select delivery_fee, delivery_zone_name is null as zone_null from orders order by order_number desc limit 1;
+\echo '--- T8c unknown zone id (expect invalid_delivery_zone)'
+select public.create_order('fr','Awa','671250447',null,'50000000-0000-0000-0000-0000000000ff','Rue 1',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1}]',true);
 reset role;
 
 \echo '--- T9 anon: orders / order_items / create_order all denied'
@@ -52,7 +57,7 @@ select public.create_order('fr','Awa','671250447',null,'50000000-0000-0000-0000-
 \echo '--- T10 anon sees only active products (expect 1: robe-rose), variants of active only (expect 2), settings readable'
 select slug from products;
 select count(*) as variants_visible from product_variants;
-select address, city, contact_phones from store_settings;
+select address, city, contact_phones, whatsapp_number from store_settings;
 \echo '--- T11 anon cannot write products (expect permission denied)'
 insert into products (slug, name_fr, size_group_id, price) values ('x','x','10000000-0000-0000-0000-000000000001',1);
 reset role;

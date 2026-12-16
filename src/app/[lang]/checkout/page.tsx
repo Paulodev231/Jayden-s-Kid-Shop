@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PhoneIcon } from "@/components/icons";
+import { PageHero } from "@/components/shop/Heading";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { tx } from "@/lib/catalogue";
 import { formatCameroonPhone, telHref } from "@/lib/phone";
@@ -14,11 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CheckoutPage() {
   const locale = await getLocale();
   const [dict, settings, zones] = await Promise.all([getDictionary(locale), getShopSettings(), getDeliveryZones()]);
-  const open = settings.networks.length > 0 && zones.length > 0;
+  // Zones are optional (without them the delivery fee is agreed by phone).
+  const open = settings.networks.length > 0;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-6 sm:px-6">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{dict.checkout.title}</h1>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 sm:px-6">
+      <PageHero eyebrow={dict.checkout.eyebrow} title={dict.checkout.title} />
       {open ? (
         <CheckoutForm
           locale={locale}
@@ -31,13 +33,13 @@ export default async function CheckoutPage() {
           continueLabel={dict.cart.continue}
         />
       ) : (
-        <div className="flex flex-col gap-4 rounded-[28px] bg-pink-50 p-6">
+        <div className="card flex flex-col gap-4 rounded-[28px] p-6">
           <p className="text-lg font-bold">{dict.checkout.closed}</p>
           {settings.phones.map((p) => (
             <a
               key={p}
               href={telHref(p)}
-              className="inline-flex min-h-13 w-fit items-center gap-2 rounded-full bg-pink-500 px-6 font-extrabold text-white no-underline shadow-pink"
+              className="btn-primary inline-flex min-h-13 w-fit items-center gap-2 rounded-full px-6 font-extrabold no-underline"
             >
               <PhoneIcon className="size-5" />
               {formatCameroonPhone(p)}

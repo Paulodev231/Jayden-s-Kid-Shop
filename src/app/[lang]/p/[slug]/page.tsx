@@ -4,12 +4,16 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronLeftIcon } from "@/components/icons";
+import { SectionHeading } from "@/components/shop/Heading";
 import { ProductCard, cardLabels, toCard } from "@/components/shop/ProductCard";
+import { WhatsAppButton } from "@/components/shop/WhatsAppButton";
 import { HowToMeasure, SizeTable } from "@/components/shop/SizeTable";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { productImageUrl, tx } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
-import { getCatalogue, loadCatalogue } from "@/lib/shop";
+import { fill } from "@/i18n/format";
+import { siteUrl } from "@/lib/env";
+import { getCatalogue, getShopSettings, loadCatalogue } from "@/lib/shop";
 import { AddToCart } from "./AddToCart";
 import { Gallery } from "./Gallery";
 
@@ -60,7 +64,7 @@ export default function ProductPage({ params }: PageProps<"/[lang]/p/[slug]">) {
 async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const locale = await getLocale();
-  const [dict, { catalogue, product }] = await Promise.all([getDictionary(locale), findProduct(slug)]);
+  const [dict, { catalogue, product }, settings] = await Promise.all([getDictionary(locale), findProduct(slug), getShopSettings()]);
   if (!product) notFound();
 
   const t = dict.product;
@@ -88,17 +92,17 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
         </Link>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,560px)_1fr] lg:gap-12">
           <Gallery images={product.images} name={name} photoOf={t.photoOf} noPhoto={t.noPhoto} />
-          <div className="flex flex-col gap-6 lg:pt-2">
+          <div className="flex flex-col gap-6 lg:card lg:sticky lg:top-28 lg:self-start lg:rounded-[32px] lg:p-8">
             <div className="flex flex-col gap-2">
               {product.badge ? (
                 <span
-                  className={`w-fit rounded-full px-3 py-1 text-sm font-extrabold text-white ${product.badge === "new" ? "bg-pink-500" : "bg-blue-600"}`}
+                  className={`eyebrow w-fit rounded-full px-3 py-1.5 ${product.badge === "new" ? "bg-pink-50 text-pink-600" : "bg-blue-50 text-blue-700"}`}
                 >
                   {product.badge === "new" ? dict.common.badgeNew : dict.common.badgeBestseller}
                 </span>
               ) : null}
-              <h1 className="text-[1.9rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">{name}</h1>
-              <p className="text-2xl font-extrabold tabular-nums">{formatFCFA(product.price)}</p>
+              <h1 className="font-display text-[2.1rem] leading-[1.08] font-semibold tracking-[-0.02em] sm:text-[2.6rem]">{name}</h1>
+              <p className="text-[1.6rem] font-extrabold tabular-nums">{formatFCFA(product.price)}</p>
             </div>
 
             <AddToCart
@@ -120,6 +124,14 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
               }
             />
 
+            <WhatsAppButton
+              number={settings.whatsapp}
+              message={fill(t.waAbout, { name, url: `${siteUrl()}/${locale}/p/${product.slug}` })}
+              label={t.askWhatsapp}
+              variant="soft"
+              className="w-full text-[15px]"
+            />
+
             <p className="rounded-2xl bg-pink-50 px-4 py-3 text-[15px] font-bold text-pink-700">{dict.common.returnsNote}</p>
 
             {details.length ? (
@@ -137,11 +149,9 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
       </div>
 
       {related.length ? (
-        <section aria-labelledby="related-title" className="flex flex-col gap-4">
-          <h2 id="related-title" className="text-2xl font-extrabold tracking-tight">
-            {t.related}
-          </h2>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
+        <section aria-labelledby="related-title" className="flex flex-col gap-6">
+          <SectionHeading id="related-title" title={t.related} />
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-4 sm:gap-x-5">
             {related.map((p) => (
               <li key={p.id}>
                 <ProductCard product={toCard(p)} locale={locale} labels={labels} />

@@ -29,7 +29,7 @@ async function DashboardData() {
   const count = (query: PromiseLike<{ count: number | null }>) =>
     Promise.resolve(query).then((r) => r.count ?? 0);
 
-  const [claimed, awaiting, zones, sizeGroups, activeProducts, settings] =
+  const [claimed, awaiting, sizeGroups, activeProducts, settings] =
     await Promise.all([
       count(
         db
@@ -43,12 +43,6 @@ async function DashboardData() {
           .select("*", { count: "exact", head: true })
           .eq("status", "awaiting_payment"),
       ),
-      count(
-        db
-          .from("delivery_zones")
-          .select("*", { count: "exact", head: true })
-          .eq("is_active", true),
-      ),
       count(db.from("size_groups").select("*", { count: "exact", head: true })),
       count(
         db
@@ -59,7 +53,7 @@ async function DashboardData() {
       db
         .from("store_settings")
         .select(
-          "mtn_momo_number, mtn_payee_name, orange_money_number, orange_payee_name",
+          "mtn_momo_number, mtn_payee_name, orange_money_number, orange_payee_name, whatsapp_number",
         )
         .maybeSingle()
         .then((r) => r.data),
@@ -87,10 +81,10 @@ async function DashboardData() {
       href: "/admin/settings",
     },
     {
-      done: zones > 0,
-      label: "Delivery zones",
-      why: "Checkout needs at least one zone and fee.",
-      href: "/admin/delivery",
+      done: Boolean(settings?.whatsapp_number),
+      label: "WhatsApp number",
+      why: "Turns on the WhatsApp buttons on the shop.",
+      href: "/admin/settings",
     },
     {
       done: sizeGroups > 0,
@@ -144,8 +138,8 @@ async function DashboardData() {
               Shop setup
             </h2>
             <p className="text-sm text-ink-muted">
-              {remaining} {remaining === 1 ? "step" : "steps"} left before
-              customers can order.
+              {remaining} {remaining === 1 ? "step" : "steps"} left to finish
+              setting up the shop.
             </p>
           </div>
           <ul className="flex flex-col divide-y divide-line">

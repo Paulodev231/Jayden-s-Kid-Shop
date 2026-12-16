@@ -62,7 +62,7 @@ function Pill({
       hrefLang={to}
       lang={to}
       aria-label={ariaLabel}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold text-ink no-underline ring-1 ring-line transition-colors hover:bg-surface"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/70 px-4 text-sm font-bold text-ink no-underline ring-1 ring-ink/10 transition-colors hover:bg-white"
       onClick={onClick}
     >
       <GlobeIcon className="size-4 text-blue-600" />

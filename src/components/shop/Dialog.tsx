@@ -37,12 +37,12 @@ export function Dialog({
         if (e.target === e.currentTarget) onClose(); // tap on the backdrop
       }}
       aria-labelledby="dialog-title"
-      className="m-0 mt-auto w-full max-w-none rounded-t-[28px] bg-white p-0 text-ink backdrop:bg-ink/45 sm:m-auto sm:max-w-xl sm:rounded-[28px]"
+      className="m-0 mt-auto w-full max-w-none rounded-t-[28px] bg-white p-0 text-ink backdrop:bg-night/50 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-xl sm:rounded-[28px]"
     >
       {open ? (
         <div className="flex max-h-[88dvh] flex-col">
           <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-            <h2 id="dialog-title" className="text-xl font-extrabold tracking-tight">
+            <h2 id="dialog-title" className="font-display text-2xl font-semibold tracking-[-0.01em]">
               {title}
             </h2>
             <button

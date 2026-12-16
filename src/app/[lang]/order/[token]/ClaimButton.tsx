@@ -21,7 +21,7 @@ export function ClaimButton({ token, label, sending, error }: { token: string; l
           // Claimed, or the status already moved on: show the current state.
           router.refresh();
         }}
-        className="min-h-14 rounded-full bg-pink-500 px-6 text-lg font-extrabold text-white shadow-pink transition-transform active:scale-[0.98] disabled:opacity-60"
+        className="btn-primary min-h-15 rounded-full px-6 text-lg font-extrabold transition-transform active:scale-[0.98] disabled:opacity-60"
       >
         {claim.pending ? sending : label}
       </button>

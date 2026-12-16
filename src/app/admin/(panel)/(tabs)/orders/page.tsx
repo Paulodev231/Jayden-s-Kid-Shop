@@ -131,7 +131,8 @@ async function OrdersData({ searchParams }: { searchParams: Promise<Record<strin
                   <div className="min-w-0 text-[15px]">
                     <p className="truncate font-bold">{o.customer_name}</p>
                     <p className="text-ink-muted tabular-nums">
-                      {formatCameroonPhone(o.customer_phone)} · {o.delivery_zone_name}
+                      {formatCameroonPhone(o.customer_phone)}
+                      {o.delivery_zone_name ? ` · ${o.delivery_zone_name}` : ""}
                     </p>
                     <p className="text-sm text-ink-muted">{formatDateTime(o.created_at, "en")}</p>
                   </div>

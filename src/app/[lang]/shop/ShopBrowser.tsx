@@ -57,14 +57,14 @@ export function ShopBrowser({
 
   const chip = (active: boolean) =>
     `inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-bold transition-colors ${
-      active ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-line hover:bg-surface"
+      active ? "btn-dark" : "bg-white/80 text-ink ring-1 ring-ink/10 hover:bg-white"
     }`;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
+      <div className="glass flex flex-col gap-3 rounded-[28px] p-3 sm:p-4">
         {categories.length > 1 ? (
-          <div role="group" aria-label={t.categories} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          <div role="group" aria-label={t.categories} className="-m-1.5 flex gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] sm:flex-wrap">
             <button type="button" aria-pressed={!category} className={chip(!category)} onClick={() => set("c", "")}>
               {t.all}
             </button>
@@ -85,7 +85,7 @@ export function ShopBrowser({
         {sizes.length > 1 ? (
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-sm font-bold text-ink-muted">{t.size}</span>
-            <div role="group" aria-label={t.size} className="-mr-4 flex gap-2 overflow-x-auto pr-4 [scrollbar-width:none] sm:mr-0 sm:flex-wrap">
+            <div role="group" aria-label={t.size} className="-my-1.5 -mr-1.5 flex gap-2 overflow-x-auto py-1.5 pr-1.5 [scrollbar-width:none] sm:flex-wrap">
               <button type="button" aria-pressed={!size} className={chip(!size)} onClick={() => set("size", "")}>
                 {t.allSizes}
               </button>
@@ -113,7 +113,7 @@ export function ShopBrowser({
             <select
               value={sort}
               onChange={(e) => set("sort", e.target.value === "new" ? "" : e.target.value)}
-              className="min-h-11 rounded-full border border-line bg-white px-4 text-[15px] font-bold text-ink"
+              className="min-h-11 rounded-full bg-white px-4 text-[15px] font-bold text-ink ring-1 ring-ink/10"
             >
               <option value="new">{t.sortNew}</option>
               <option value="price-asc">{t.sortPriceAsc}</option>
@@ -124,7 +124,7 @@ export function ShopBrowser({
       </div>
 
       {shown.length ? (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
           {shown.map((p, i) => (
             <li key={p.id}>
               <ProductCard product={p} locale={locale} labels={labels} preload={i < 2} />
@@ -132,12 +132,12 @@ export function ShopBrowser({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-4 rounded-[24px] bg-surface px-6 py-12 text-center">
+        <div className="card flex flex-col items-center gap-4 rounded-[28px] px-6 py-12 text-center">
           <p className="text-lg font-bold">{t.none}</p>
           <button
             type="button"
             onClick={() => router.replace(pathname, { scroll: false })}
-            className="inline-flex min-h-11 items-center rounded-full bg-white px-5 font-extrabold ring-1 ring-line"
+            className="btn-dark inline-flex min-h-11 items-center rounded-full px-5 font-extrabold"
           >
             {t.reset}
           </button>

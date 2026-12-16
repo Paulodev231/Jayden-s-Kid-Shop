@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "More" };
 
 const links = [
   { href: "/admin/categories", title: "Categories", text: "Robes, ensembles… and their order in the shop" },
-  { href: "/admin/delivery", title: "Delivery zones", text: "Where you deliver, the fee and how long it takes" },
+  { href: "/admin/delivery", title: "Delivery zones", text: "Optional. Leave empty to agree delivery by phone or WhatsApp" },
   { href: "/admin/settings", title: "Settings", text: "Mobile Money numbers, contact details, unpaid orders" },
 ];
 

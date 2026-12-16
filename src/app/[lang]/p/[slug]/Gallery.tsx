@@ -25,7 +25,7 @@ export function Gallery({
 
   if (!images.length) {
     return (
-      <div className="grid aspect-[4/5] place-items-center rounded-[28px] bg-pink-50 text-lg font-bold text-pink-600">
+      <div className="grid aspect-[4/5] place-items-center rounded-[32px] bg-gradient-to-b from-pink-50 to-blue-50 text-lg font-bold text-pink-600">
         {noPhoto}
       </div>
     );
@@ -45,7 +45,7 @@ export function Gallery({
             const el = e.currentTarget;
             setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
           }}
-          className="flex snap-x snap-mandatory overflow-x-auto rounded-[28px] bg-pink-50 [scrollbar-width:none]"
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-[32px] bg-gradient-to-b from-pink-50 to-blue-50 shadow-[0_0_0_1px_rgb(27_32_48/0.05),0_24px_50px_-30px_rgb(27_32_48/0.45)] [scrollbar-width:none]"
           aria-roledescription="carousel"
         >
           {images.map((img, i) => (
@@ -67,7 +67,7 @@ export function Gallery({
           ))}
         </div>
         {images.length > 1 ? (
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+          <div className="glass absolute bottom-3 left-1/2 flex -translate-x-1/2 justify-center rounded-full px-1.5">
             {images.map((img, i) => (
               <button
                 key={img.path}
@@ -78,7 +78,7 @@ export function Gallery({
                 className="grid size-7 place-items-center"
               >
                 <span
-                  className={`block h-2 rounded-full transition-all ${i === index ? "w-5 bg-pink-500" : "w-2 bg-white ring-1 ring-ink/15"}`}
+                  className={`block h-2 rounded-full transition-all ${i === index ? "w-5 bg-pink-500" : "w-2 bg-ink/25"}`}
                 />
               </button>
             ))}
@@ -93,7 +93,7 @@ export function Gallery({
               type="button"
               onClick={() => go(i)}
               aria-label={fill(photoOf, { n: i + 1, total: images.length })}
-              className={`relative aspect-square w-18 overflow-hidden rounded-2xl ring-2 ${i === index ? "ring-pink-500" : "ring-transparent"}`}
+              className={`relative aspect-square w-18 overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-ground transition-opacity ${i === index ? "ring-pink-500" : "opacity-70 ring-transparent hover:opacity-100"}`}
             >
               <Image src={productImageUrl(img.path)} alt="" fill sizes="72px" className="object-cover" />
             </button>

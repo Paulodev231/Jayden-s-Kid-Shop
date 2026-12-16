@@ -22,6 +22,8 @@ export function telHref(nineDigits: string): string {
   return `tel:+237${nineDigits}`;
 }
 
-export function whatsappHref(nineDigits: string): string {
-  return `https://wa.me/237${nineDigits}`;
+/** wa.me link, optionally with a message typed in for the customer. */
+export function whatsappHref(nineDigits: string, message?: string): string {
+  const base = `https://wa.me/237${nineDigits}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }

@@ -89,7 +89,7 @@ async function OrderData({ params }: { params: Promise<{ id: string }> }) {
       </Card>
 
       <Card title="Delivery">
-        <p className="font-extrabold">{o.delivery_zone_name}</p>
+        <p className="font-extrabold">{o.delivery_zone_name ?? "Fee and time to agree with the customer"}</p>
         <p className="text-[15px] whitespace-pre-line">{o.delivery_address}</p>
         {o.note ? (
           <p className="rounded-2xl bg-surface p-3 text-[15px] whitespace-pre-line">

@@ -30,8 +30,8 @@ export function ProductCard({
 }) {
   const name = tx(product.name, locale);
   return (
-    <Link href={`/${locale}/p/${product.slug}`} className="group flex flex-col gap-2.5 text-ink no-underline">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[20px] bg-pink-50">
+    <Link href={`/${locale}/p/${product.slug}`} className="group flex flex-col gap-3 text-ink no-underline">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[26px] bg-gradient-to-b from-pink-50 to-blue-50 shadow-[0_0_0_1px_rgb(27_32_48/0.05),0_14px_30px_-18px_rgb(27_32_48/0.35)] transition-[transform,box-shadow] duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_0_0_1px_rgb(27_32_48/0.06),0_22px_40px_-18px_rgb(27_32_48/0.4)]">
         {product.image ? (
           <Image
             src={productImageUrl(product.image)}
@@ -39,31 +39,33 @@ export function ProductCard({
             fill
             preload={preload}
             sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
-            className={`object-cover transition-transform duration-500 group-hover:scale-[1.03] ${product.inStock ? "" : "opacity-60 grayscale-[35%]"}`}
+            className={`object-cover transition-transform duration-700 group-hover:scale-[1.04] ${product.inStock ? "" : "opacity-60 grayscale-[35%]"}`}
           />
         ) : (
           <span className="grid size-full place-items-center px-3 text-center text-sm font-bold text-pink-600">
             {labels.noPhoto}
           </span>
         )}
+        {/* Light sheen at the top edge, like a glossy print. */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[26px] ring-1 ring-white/50 ring-inset" />
         {!product.inStock ? (
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-ink/85 px-2.5 py-1 text-xs font-extrabold text-white">
+          <span className="glass-dark absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-extrabold">
             {labels.soldOut}
           </span>
         ) : product.badge ? (
           <span
-            className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-extrabold text-white ${
-              product.badge === "new" ? "bg-pink-500" : "bg-blue-600"
+            className={`glass absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-extrabold ${
+              product.badge === "new" ? "text-pink-600" : "text-blue-600"
             }`}
           >
             {product.badge === "new" ? labels.badgeNew : labels.badgeBestseller}
           </span>
         ) : null}
+        <span className="glass absolute bottom-3 left-3 rounded-full px-3.5 py-1.5 text-[15px] font-extrabold tabular-nums">
+          {formatFCFA(product.price)}
+        </span>
       </div>
-      <div className="flex flex-col gap-0.5 px-0.5">
-        <h3 className="line-clamp-2 text-[15px] leading-snug font-bold">{name}</h3>
-        <p className="text-[15px] font-extrabold tabular-nums">{formatFCFA(product.price)}</p>
-      </div>
+      <h3 className="line-clamp-2 px-1 text-[15px] leading-snug font-bold">{name}</h3>
     </Link>
   );
 }

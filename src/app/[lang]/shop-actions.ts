@@ -134,7 +134,8 @@ export async function placeOrder(input: Record<string, unknown>): Promise<PlaceO
   if (name.length < 2 || name.length > 100) return { ok: false, error: "name" };
   if (!phone) return { ok: false, error: "phone" };
   if (email && (email.length > 254 || !EMAIL.test(email))) return { ok: false, error: "email" };
-  if (!UUID.test(zoneId)) return { ok: false, error: "zone" };
+  // A zone is optional: empty means the fee and time are agreed by phone.
+  if (zoneId && !UUID.test(zoneId)) return { ok: false, error: "zone" };
   if (address.length < 3 || address.length > 500) return { ok: false, error: "address" };
   if (note.length > 1000) return { ok: false, error: "generic" };
   if (input.policyAccepted !== true) return { ok: false, error: "policy" };
@@ -164,7 +165,8 @@ export async function placeOrder(input: Record<string, unknown>): Promise<PlaceO
     p_customer_name: name,
     p_customer_phone: phone,
     p_customer_email: email || "",
-    p_delivery_zone_id: zoneId,
+    // NULL = no zone (the generated type doesn't know the SQL allows it).
+    p_delivery_zone_id: (zoneId || null) as string,
     p_delivery_address: address,
     p_note: note || "",
     p_items: cart.map((c) => ({ variant_id: c.variantId, quantity: c.qty })),

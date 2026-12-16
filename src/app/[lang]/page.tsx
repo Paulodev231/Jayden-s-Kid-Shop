@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import mark from "@/assets/brand/mark.png";
-import { ArrowRightIcon, MapPinIcon, PhoneIcon, RulerIcon } from "@/components/icons";
+import { ArrowRightIcon, CheckIcon, MapPinIcon, PhoneIcon, RulerIcon, WhatsAppIcon } from "@/components/icons";
+import { SectionHeading } from "@/components/shop/Heading";
 import { ProductCard, cardLabels, toCard } from "@/components/shop/ProductCard";
+import { WhatsAppButton } from "@/components/shop/WhatsAppButton";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { productImageUrl, tx } from "@/lib/catalogue";
 import { formatCameroonPhone, telHref } from "@/lib/phone";
@@ -19,77 +21,86 @@ export default async function HomePage() {
     .map((c) => ({ ...c, cover: catalogue.products.find((p) => p.categoryId === c.id && p.images[0])?.images[0]?.path }))
     .filter((c) => catalogue.products.some((p) => p.categoryId === c.id));
 
-  // Boy blue, girl pink, alternating.
-  const tones = ["bg-pink-50 text-pink-600", "bg-blue-50 text-blue-600"];
-  const stepTones = ["bg-pink-500", "bg-blue-500", "bg-pink-500", "bg-blue-500"];
-
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 pt-4 sm:px-6 sm:pt-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 pt-4 sm:gap-20 sm:px-6 sm:pt-6">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[32px] bg-pink-50 lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-end">
-        <span aria-hidden="true" className="absolute top-8 right-10 size-3 rounded-full bg-sun" />
-        <span aria-hidden="true" className="absolute top-24 right-28 size-2 rounded-full bg-leaf" />
-        <span aria-hidden="true" className="absolute -bottom-16 -left-16 size-56 rounded-full bg-white/50" />
-        <div className="relative px-6 pt-8 sm:px-10 sm:pt-12 lg:pb-16">
+      <section className="relative isolate overflow-hidden rounded-[36px] bg-[radial-gradient(38rem_26rem_at_85%_25%,rgb(0_156_216/0.18),transparent_65%),radial-gradient(34rem_24rem_at_10%_100%,rgb(247_205_74/0.22),transparent_60%),linear-gradient(160deg,#fff4f8_0%,#ffe7f0_55%,#fdf1f7_100%)] shadow-[0_0_0_1px_rgb(255_255_255/0.8)_inset,0_30px_60px_-40px_rgb(224_31_110/0.45)] lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <span aria-hidden="true" className="absolute top-10 right-12 size-3 animate-float rounded-full bg-sun" />
+        <span aria-hidden="true" className="absolute top-28 right-32 size-2 animate-float rounded-full bg-leaf [animation-delay:1.5s]" />
+        <span aria-hidden="true" className="absolute top-1/2 left-[46%] hidden size-2.5 animate-float rounded-full bg-blue-500 [animation-delay:3s] lg:block" />
+        <div className="relative animate-rise px-6 pt-8 sm:px-12 sm:pt-14 lg:pb-16">
           {settings.address ? (
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-pink-600">
+            <p className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold text-pink-600">
               <MapPinIcon className="size-4" />
               {[settings.address, settings.city].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          <h1 className="mt-5 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-balance sm:text-6xl">
+          <h1 className="mt-6 font-display text-[2.7rem] leading-[1.02] font-semibold tracking-[-0.025em] sm:text-[4.4rem]">
             {t.headingBefore}
-            <span className="text-pink-500">{t.headingAccent}</span>
+            <em className="text-pink-500 italic">{t.headingAccent}</em>
           </h1>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-ink-muted">{t.body}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-muted">{t.body}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href={`/${locale}/shop`}
-              className="inline-flex min-h-13 items-center gap-2 rounded-full bg-pink-500 px-7 text-[17px] font-extrabold text-white no-underline shadow-pink transition-transform active:scale-[0.98]"
+              className="btn-primary inline-flex min-h-14 items-center gap-2 rounded-full px-8 text-[17px] font-extrabold no-underline transition-transform active:scale-[0.98]"
             >
               {t.shopCta}
               <ArrowRightIcon className="size-5" />
             </Link>
             <Link
               href={`/${locale}/size-guide`}
-              className="inline-flex min-h-13 items-center gap-2 rounded-full bg-white px-6 text-[17px] font-extrabold text-ink no-underline ring-1 ring-line"
+              className="glass inline-flex min-h-14 items-center gap-2 rounded-full px-6 text-[17px] font-extrabold text-ink no-underline"
             >
               <RulerIcon className="size-5 text-blue-600" />
               {t.sizeGuideCta}
             </Link>
           </div>
+          <ul className="mt-7 flex flex-wrap gap-2">
+            {t.chips.map((chip) => (
+              <li key={chip} className="inline-flex items-center gap-1.5 rounded-full bg-white/60 px-3 py-1.5 text-[13px] font-bold text-ink ring-1 ring-white">
+                <CheckIcon className="size-3.5 text-pink-600" strokeWidth={3} />
+                {chip}
+              </li>
+            ))}
+          </ul>
         </div>
-        <Image
-          src={mark}
-          alt={t.illustrationAlt}
-          preload
-          placeholder="blur"
-          sizes="(min-width: 1024px) 440px, 320px"
-          className="relative mx-auto mt-8 w-[80%] max-w-[320px] lg:mt-12 lg:w-full lg:max-w-[440px] lg:pr-8"
-        />
+        <div className="relative mt-6 flex justify-center pb-2 lg:mt-0 lg:pr-10">
+          <span aria-hidden="true" className="absolute top-1/2 left-1/2 size-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/70 blur-2xl" />
+          <Image
+            src={mark}
+            alt={t.illustrationAlt}
+            preload
+            placeholder="blur"
+            sizes="(min-width: 1024px) 440px, 320px"
+            className="relative w-[78%] max-w-[320px] drop-shadow-[0_24px_30px_rgb(224_31_110/0.22)] lg:w-full lg:max-w-[440px]"
+          />
+        </div>
       </section>
 
       {/* Categories */}
       {tiles.length > 1 ? (
-        <section aria-labelledby="cat-title" className="flex flex-col gap-4">
-          <h2 id="cat-title" className="text-2xl font-extrabold tracking-tight">
-            {t.categoriesTitle}
-          </h2>
-          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-4">
-            {tiles.map((c, i) => (
-              <li key={c.id} className="w-40 shrink-0 snap-start sm:w-auto">
+        <section aria-labelledby="cat-title" className="flex flex-col gap-6">
+          <SectionHeading id="cat-title" eyebrow={t.categoriesEyebrow} title={t.categoriesTitle} />
+          <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0 lg:grid-cols-4">
+            {tiles.map((c) => (
+              <li key={c.id} className="w-[44%] shrink-0 snap-start sm:w-auto">
                 <Link
                   href={`/${locale}/shop?c=${c.slug}`}
-                  className={`flex h-full flex-col overflow-hidden rounded-[24px] no-underline ${tones[i % 2]}`}
+                  className="group relative block aspect-[4/5] overflow-hidden rounded-[26px] bg-gradient-to-b from-pink-50 to-blue-50 no-underline shadow-[0_14px_30px_-18px_rgb(27_32_48/0.35)]"
                 >
-                  <span className="relative aspect-square">
-                    {c.cover ? (
-                      <Image src={productImageUrl(c.cover)} alt="" fill sizes="(min-width: 640px) 25vw, 160px" className="object-cover" />
-                    ) : null}
-                  </span>
-                  <span className="flex items-center justify-between gap-2 px-4 py-3 text-[17px] font-extrabold">
+                  {c.cover ? (
+                    <Image
+                      src={productImageUrl(c.cover)}
+                      alt=""
+                      fill
+                      sizes="(min-width: 640px) 25vw, 44vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                    />
+                  ) : null}
+                  <span className="glass absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-[18px] px-4 py-3 text-[16px] font-extrabold text-ink">
                     {tx(c.name, locale)}
-                    <ArrowRightIcon className="size-4 shrink-0" />
+                    <ArrowRightIcon className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </li>
@@ -99,20 +110,25 @@ export default async function HomePage() {
       ) : null}
 
       {/* New in */}
-      <section aria-labelledby="new-title" className="flex flex-col gap-4">
-        <div className="flex items-end justify-between gap-4">
-          <h2 id="new-title" className="text-2xl font-extrabold tracking-tight">
-            {t.newTitle}
-          </h2>
-          {latest.length ? (
-            <Link href={`/${locale}/shop`} className="inline-flex min-h-11 items-center gap-1 font-extrabold text-blue-600 no-underline">
-              {t.seeAll}
-              <ArrowRightIcon className="size-4" />
-            </Link>
-          ) : null}
-        </div>
+      <section aria-labelledby="new-title" className="flex flex-col gap-6">
+        <SectionHeading
+          id="new-title"
+          eyebrow={t.newEyebrow}
+          title={t.newTitle}
+          action={
+            latest.length ? (
+              <Link
+                href={`/${locale}/shop`}
+                className="glass inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 font-extrabold text-blue-600 no-underline"
+              >
+                {t.seeAll}
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            ) : null
+          }
+        />
         {latest.length ? (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {latest.map((p, i) => (
               <li key={p.id}>
                 <ProductCard product={toCard(p)} locale={locale} labels={labels} preload={i < 2} />
@@ -120,83 +136,105 @@ export default async function HomePage() {
             ))}
           </ul>
         ) : (
-          <p className="rounded-[24px] bg-blue-50 px-6 py-10 text-center text-lg font-bold text-blue-700">{t.emptyShop}</p>
+          <p className="card rounded-[28px] px-6 py-12 text-center text-lg font-bold text-blue-700">{t.emptyShop}</p>
         )}
       </section>
 
-      {/* How to order */}
-      <section aria-labelledby="how-title" className="flex flex-col gap-4">
-        <h2 id="how-title" className="text-2xl font-extrabold tracking-tight">
+      {/* How to order: a dark band for rhythm */}
+      <section
+        aria-labelledby="how-title"
+        className="relative isolate overflow-hidden rounded-[36px] bg-night px-5 py-10 text-white sm:px-10 sm:py-14"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(28rem_18rem_at_100%_0%,rgb(0_156_216/0.32),transparent_70%),radial-gradient(28rem_18rem_at_0%_100%,rgb(224_31_110/0.3),transparent_70%)]"
+        />
+        <p className="eyebrow text-blue-300">{t.howEyebrow}</p>
+        <h2 id="how-title" className="mt-2 font-display text-[1.9rem] leading-tight font-semibold tracking-[-0.015em] sm:text-[2.4rem]">
           {t.howTitle}
         </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {t.steps.map((step, i) => (
-            <li key={step.title} className="flex gap-4 rounded-[24px] bg-surface p-5 lg:flex-col">
+            <li
+              key={step.title}
+              className="flex gap-4 rounded-[24px] bg-white/[0.06] p-5 ring-1 ring-white/10 lg:flex-col"
+            >
               <span
                 aria-hidden="true"
-                className={`grid size-11 shrink-0 place-items-center rounded-full text-lg font-extrabold text-white ${stepTones[i % 4]}`}
+                className={`grid size-11 shrink-0 place-items-center rounded-full font-display text-xl font-semibold text-white ${
+                  i % 2 ? "bg-gradient-to-b from-blue-500 to-blue-600" : "bg-gradient-to-b from-pink-500 to-pink-600"
+                }`}
               >
                 {i + 1}
               </span>
               <span>
                 <span className="block text-lg font-extrabold">{step.title}</span>
-                <span className="mt-1 block text-[15px] leading-relaxed text-ink-muted">{step.text}</span>
+                <span className="mt-1 block text-[15px] leading-relaxed text-night-muted">{step.text}</span>
               </span>
             </li>
           ))}
         </ol>
-        <p className="rounded-2xl bg-pink-50 px-5 py-4 text-[15px] font-bold text-pink-700">{dict.common.returnsNote}</p>
+        <p className="mt-6 rounded-2xl bg-pink-500/15 px-5 py-4 text-[15px] font-bold text-pink-200 ring-1 ring-pink-300/25">
+          {dict.common.returnsNote}
+        </p>
       </section>
 
       {/* Contact */}
-      {settings.phones.length || settings.address ? (
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr] lg:items-start">
-          {settings.phones.length ? (
-            <section aria-labelledby="call-title" className="rounded-[28px] border border-line p-5 sm:p-7">
-              <h2 id="call-title" className="text-xl font-extrabold tracking-tight">
-                {t.callTitle}
-              </h2>
-              <ul className="mt-4 grid gap-3">
-                {settings.phones.map((phone, i) => (
-                  <li key={phone}>
-                    <a
-                      href={telHref(phone)}
-                      className="group flex min-h-[76px] items-center gap-4 rounded-2xl bg-white p-3 pr-4 text-ink no-underline shadow-soft ring-1 ring-line transition-transform active:scale-[0.98]"
-                    >
-                      <span
-                        className={`grid size-12 shrink-0 place-items-center rounded-full text-white ${i % 2 ? "bg-blue-500" : "bg-pink-500 shadow-pink"}`}
-                      >
-                        <PhoneIcon className="size-[22px]" />
-                      </span>
-                      <span className="flex flex-col">
-                        <span className="text-sm font-semibold text-ink-muted">{dict.common.callLabel}</span>
-                        <span className="text-[1.4rem] leading-tight font-extrabold tracking-wide tabular-nums">
-                          {formatCameroonPhone(phone)}
-                        </span>
-                      </span>
-                      <ArrowRightIcon className={`ml-auto size-5 ${i % 2 ? "text-blue-600" : "text-pink-500"}`} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {settings.address ? (
-            <section aria-labelledby="address-title" className="flex items-start gap-4 rounded-[28px] bg-blue-50 p-5 sm:p-7">
-              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-blue-600">
-                <MapPinIcon className="size-[22px]" />
-              </span>
-              <div>
-                <h2 id="address-title" className="text-sm font-semibold text-ink-muted">
-                  {t.addressTitle}
-                </h2>
-                <p className="mt-0.5 text-xl font-extrabold tracking-tight">{settings.address}</p>
-                {settings.city ? <p className="text-lg text-ink-muted">{settings.city}</p> : null}
-                <p className="mt-3 text-[15px] font-bold text-blue-700">{t.alwaysOpen}</p>
+      {settings.phones.length || settings.address || settings.whatsapp ? (
+        <section aria-labelledby="contact-title" className="flex flex-col gap-6">
+          <SectionHeading id="contact-title" eyebrow={t.contactEyebrow} title={t.callTitle} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            {settings.whatsapp ? (
+              <div className="flex flex-col justify-between gap-5 rounded-[28px] bg-gradient-to-br from-wa-50 to-white p-6 shadow-[0_0_0_1px_rgb(11_122_67/0.12)] lg:row-span-2">
+                <span className="btn-wa grid size-12 place-items-center rounded-full">
+                  <WhatsAppIcon className="size-6" />
+                </span>
+                <div>
+                  <p className="font-display text-2xl leading-tight font-semibold">{t.waTitle}</p>
+                  <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{t.waText}</p>
+                </div>
+                <WhatsAppButton number={settings.whatsapp} message={dict.common.waHello} label={dict.common.whatsappCta} />
               </div>
-            </section>
-          ) : null}
-        </div>
+            ) : null}
+            {settings.phones.map((phone, i) => (
+              <a
+                key={phone}
+                href={telHref(phone)}
+                className="card group flex min-h-[88px] items-center gap-4 rounded-[24px] p-4 pr-5 text-ink no-underline transition-transform active:scale-[0.98]"
+              >
+                <span
+                  className={`grid size-12 shrink-0 place-items-center rounded-full text-white ${
+                    i % 2 ? "bg-gradient-to-b from-blue-500 to-blue-600 shadow-blue" : "btn-primary"
+                  }`}
+                >
+                  <PhoneIcon className="size-[22px]" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-semibold text-ink-muted">{dict.common.callLabel}</span>
+                  <span className="text-[1.4rem] leading-tight font-extrabold tracking-wide tabular-nums">
+                    {formatCameroonPhone(phone)}
+                  </span>
+                </span>
+                <ArrowRightIcon className={`ml-auto size-5 transition-transform group-hover:translate-x-0.5 ${i % 2 ? "text-blue-600" : "text-pink-500"}`} />
+              </a>
+            ))}
+            {settings.address ? (
+              <div className="glass flex items-start gap-4 rounded-[24px] p-5 lg:col-span-2">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600">
+                  <MapPinIcon className="size-[22px]" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-ink-muted">{t.addressTitle}</h3>
+                  <p className="mt-0.5 text-xl font-extrabold tracking-tight">
+                    {settings.address}
+                    {settings.city ? <span className="font-semibold text-ink-muted">, {settings.city}</span> : null}
+                  </p>
+                  <p className="mt-2 text-[15px] font-bold text-blue-700">{t.alwaysOpen}</p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
       ) : null}
     </div>
   );

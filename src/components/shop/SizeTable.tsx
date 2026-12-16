@@ -17,9 +17,9 @@ export function SizeTable({ group, locale, t }: { group: SizeGroup; locale: Loca
   }
   const cell = "px-3 py-3 text-center tabular-nums";
   return (
-    <div className="overflow-x-auto rounded-2xl ring-1 ring-line">
+    <div className="card overflow-x-auto rounded-[24px]">
       <table className="w-full border-collapse text-[15px]">
-        <thead className="bg-blue-50 text-blue-700">
+        <thead className="bg-night text-white">
           <tr>
             <th scope="col" className="px-3 py-3 text-left font-extrabold">{t.size}</th>
             {hasHeight ? <th scope="col" className={`${cell} font-extrabold`}>{t.height}<span className="block text-xs font-bold">cm</span></th> : null}
@@ -29,7 +29,7 @@ export function SizeTable({ group, locale, t }: { group: SizeGroup; locale: Loca
         </thead>
         <tbody>
           {group.options.map((o, i) => (
-            <tr key={o.id} className={i % 2 ? "bg-surface" : "bg-white"}>
+            <tr key={o.id} className={i % 2 ? "bg-blue-50/50" : "bg-white"}>
               <th scope="row" className="px-3 py-3 text-left font-extrabold">{tx(o.label, locale)}</th>
               {hasHeight ? <td className={cell}>{range(o.heightMin, o.heightMax)}</td> : null}
               {hasChest ? <td className={cell}>{o.chest ?? "–"}</td> : null}
