@@ -253,7 +253,7 @@ straight to it. In this order:
    customer pays only for the clothes and you agree the delivery fee and time
    with them by phone or WhatsApp. If you ever add zones, the customer picks
    one at checkout and its fee is added to what they pay.
-3. **Sizes.** Tap **New size group** (for example *Enfants 3–12 ans*), then
+3. **Sizes.** Tap **New size group** (for example *Enfants jusqu’à 15 ans*), then
    **Add a size** for each size, smallest first. Add the height, chest and
    waist in cm: they become the size guide customers check before paying.
    Use the ↑ ↓ arrows to fix the order.
