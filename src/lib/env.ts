@@ -32,10 +32,22 @@ export function supabaseAnonKey(): string {
   );
 }
 
-/** Absolute site URL, used in emails, metadata and the sitemap. */
+/**
+ * Absolute site URL, used in emails, metadata and the sitemap. Forgiving
+ * about how it was typed in Vercel: "www.example.com", "example.com/" and
+ * " https://example.com " all work. Anything unusable falls back to the
+ * Vercel address rather than stopping the build.
+ */
 export function siteUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
-  if (explicit) return explicit.replace(/\/$/, "");
+  let explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+  if (explicit) {
+    if (!/^https?:\/\//i.test(explicit)) explicit = `https://${explicit}`;
+    try {
+      return new URL(explicit).origin;
+    } catch {
+      // not a web address: use the fallback below
+    }
+  }
   // Vercel sets this on every deployment (preview and production).
   const vercel = process.env.NEXT_PUBLIC_VERCEL_URL;
   if (vercel) return `https://${vercel}`;
