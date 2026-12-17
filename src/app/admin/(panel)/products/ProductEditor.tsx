@@ -509,6 +509,12 @@ export function ProductEditor({
             </li>
           ))}
         </ul>
+        {group && stockTotal === 0 ? (
+          <p className="rounded-2xl bg-pink-50 px-4 py-3 text-[15px] font-bold text-pink-700 ring-1 ring-pink-200" role="note">
+            Every size is at 0, so customers see it as <span className="whitespace-nowrap">“Sold out”</span>. Enter
+            how many you have of each size in step 4.
+          </p>
+        ) : null}
         <Toggle
           label={form.is_active ? "Shown in the shop" : "Hidden from the shop"}
           checked={form.is_active}

@@ -15,8 +15,13 @@ function required(name: string, value: string | undefined): string {
   return value;
 }
 
+/**
+ * The project URL without a trailing slash or stray spaces. Pasted as
+ * "https://xyz.supabase.co/", it would make photo addresses "...co//storage/..."
+ * which the image resizer refuses (blank photos on the site).
+ */
 export function supabaseUrl(): string {
-  return required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
+  return required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, ""));
 }
 
 /** The anon / publishable key. Row Level Security is what protects data. */

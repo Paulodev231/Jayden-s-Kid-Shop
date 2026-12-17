@@ -159,7 +159,7 @@ export function ProductList({ products }: { products: Row[] }) {
                   <p className="truncate text-sm font-bold text-pink-700">To finish: {p.missing.join(", ")}</p>
                 ) : (
                   <p className={`truncate text-sm ${p.stock === 0 ? "font-bold text-pink-700" : "text-ink-muted"}`}>
-                    {p.stock === 0 ? "Sold out" : `${p.stock} in stock`}
+                    {p.stock === 0 ? "Sold out: 0 in stock" : `${p.stock} in stock`}
                     {p.audience ? ` · ${p.audience}` : ""}
                     {p.category ? ` · ${p.category}` : ""}
                   </p>
