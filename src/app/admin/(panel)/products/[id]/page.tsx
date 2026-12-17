@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { requireAdmin } from "@/lib/auth";
-import { loadEditorOptions, loadProduct } from "../data";
+import { loadEditorOptions, loadProduct, loadUnfinishedIds } from "../data";
 import { ProductEditor } from "../ProductEditor";
 
 export const metadata: Metadata = { title: "Edit product" };
@@ -25,7 +25,7 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const [product, options] = await Promise.all([loadProduct(id), loadEditorOptions()]);
+  const [product, options, unfinished] = await Promise.all([loadProduct(id), loadEditorOptions(), loadUnfinishedIds()]);
   if (!product) notFound();
-  return <ProductEditor key={id} id={id} product={product} options={options} />;
+  return <ProductEditor key={id} id={id} product={product} options={options} unfinished={unfinished} />;
 }

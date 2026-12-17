@@ -13,6 +13,7 @@ import { PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { useSafeAction } from "@/lib/use-safe-action";
+import { AUDIENCE_CHOICES, LAST_EDITED_KEY } from "./shared";
 
 export type EditorOptions = {
   categories: { id: string; name: string }[];
@@ -107,10 +108,13 @@ export function ProductEditor({
   id: initialId,
   product,
   options,
+  unfinished = [],
 }: {
   id: string;
   product: EditorProduct | null;
   options: EditorOptions;
+  /** Products still to finish, in list order (for "Save and next"). */
+  unfinished?: string[];
 }) {
   const router = useRouter();
   const isNew = product === null;
@@ -203,10 +207,11 @@ export function ProductEditor({
   });
 
   // ------------------------------------------------------------ save
-  async function onSave() {
+  /** Returns true when everything was saved. */
+  async function onSave(): Promise<boolean> {
     if (photos.busy) {
       setStatus({ tone: "info", text: "Wait for the photos to finish uploading." });
-      return;
+      return false;
     }
     setStatus(null);
     const sentPhotos = photosToSave;
@@ -220,13 +225,19 @@ export function ProductEditor({
       })),
       images: sentPhotos,
     });
-    if (!result) return setStatus({ tone: "error", text: NETWORK_ERROR });
-    if (!result.ok) return setStatus({ tone: "error", text: result.error });
+    if (!result) {
+      setStatus({ tone: "error", text: NETWORK_ERROR });
+      return false;
+    }
+    if (!result.ok) {
+      setStatus({ tone: "error", text: result.error });
+      return false;
+    }
 
     localStorage.removeItem(key);
     if (isNew) {
       router.replace(`/admin/products/${result.id}?created=1`);
-      return;
+      return true;
     }
     const nextForm = { ...form, stock: { ...form.stock, ...result.stock } };
     setOriginals(result.stock);
@@ -241,6 +252,32 @@ export function ProductEditor({
         : "Saved.",
     });
     router.refresh();
+    return true;
+  }
+
+  // ------------------------------------------------------------ next item
+  // Remember this item so the Products list can point at it on the way back.
+  useEffect(() => {
+    if (isNew) return;
+    try {
+      sessionStorage.setItem(LAST_EDITED_KEY, id);
+    } catch {
+      // private mode: no highlight
+    }
+  }, [id, isNew]);
+
+  const queuePos = unfinished.indexOf(id);
+  const nextId =
+    queuePos >= 0
+      ? (unfinished[queuePos + 1] ?? (unfinished[0] !== id ? unfinished[0] : null))
+      : (unfinished[0] ?? null);
+  const [moving, setMoving] = useState(false);
+
+  async function goNext() {
+    if (!nextId) return;
+    if (dirty && !(await onSave())) return;
+    setMoving(true);
+    router.push(`/admin/products/${nextId}`);
   }
 
   async function onDelete() {
@@ -297,6 +334,20 @@ export function ProductEditor({
         isNew={isNew}
         shown={saved.is_active}
       />
+
+      {!isNew && nextId ? (
+        <div className="-mt-2 flex items-center justify-between gap-3 rounded-[20px] bg-pink-50 px-4 py-2.5 ring-1 ring-pink-200">
+          <p className="text-sm font-bold text-pink-700">
+            {queuePos >= 0
+              ? `To finish: item ${queuePos + 1} of ${unfinished.length}`
+              : `${unfinished.length} item${unfinished.length === 1 ? "" : "s"} still to finish`}
+          </p>
+          <Button className="min-h-11 shrink-0 px-4" disabled={moving || save.pending || photos.busy} onClick={goNext}>
+            {dirty ? "Save and next" : "Next"}
+            <span aria-hidden="true">→</span>
+          </Button>
+        </div>
+      ) : null}
 
       {justCreated ? (
         <p role="status" className="rounded-[20px] bg-blue-50 px-4 py-3 text-[15px] font-bold text-blue-700 ring-1 ring-blue-200">
@@ -518,12 +569,6 @@ export function ProductEditor({
   );
 }
 
-const AUDIENCE_CHOICES = [
-  { value: "girls", label: "Girls", active: "bg-pink-600 text-white ring-pink-600" },
-  { value: "boys", label: "Boys", active: "bg-blue-600 text-white ring-blue-600" },
-  { value: "both", label: "Both", active: "bg-ink text-white ring-ink" },
-  { value: "", label: "Not set", active: "bg-ink/10 text-ink ring-ink/20" },
-] as const;
 
 /**
  * Which product is open, always in view: photo, name, price and whether
@@ -543,8 +588,8 @@ function Identity({
   shown: boolean;
 }) {
   return (
-    <div className="sticky top-2 z-10 flex items-center gap-3 rounded-[22px] bg-white/90 p-2.5 shadow-soft ring-1 ring-line backdrop-blur">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-pink-50">
+    <div className="sticky top-2 z-10 flex animate-rise items-center gap-3 rounded-[22px] bg-white/95 p-2.5 shadow-lift ring-2 ring-pink-200 backdrop-blur">
+      <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-pink-50">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- local preview URLs (blob:) as well as stored photos
           <img src={photo} alt="" className="size-full object-cover" />
@@ -553,7 +598,8 @@ function Identity({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-lg font-extrabold" data-testid="editing-name">
+        <p className="text-xs font-extrabold tracking-wide text-pink-600 uppercase">{isNew ? "Adding" : "Editing"}</p>
+        <p className="truncate text-lg leading-tight font-extrabold" data-testid="editing-name">
           {name || (isNew ? "New product" : "No name yet")}
         </p>
         <p className="truncate text-[15px] font-bold tabular-nums text-ink-muted">{price ?? "No price yet"}</p>

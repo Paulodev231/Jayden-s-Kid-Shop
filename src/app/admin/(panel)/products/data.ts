@@ -26,6 +26,21 @@ export async function loadEditorOptions(): Promise<EditorOptions> {
   };
 }
 
+/**
+ * Products that can't be shown yet (no photo, name, price or sizes), in the
+ * same order as the Products list, for "Save and next".
+ */
+export async function loadUnfinishedIds(): Promise<string[]> {
+  const supabase = await getServerSupabase();
+  const { data } = await supabase
+    .from("products")
+    .select("id, name_fr, name_en, price, size_group_id, product_images(storage_path)")
+    .order("created_at", { ascending: false });
+  return (data ?? [])
+    .filter((p) => !p.product_images.length || !(p.name_fr || p.name_en) || !p.price || !p.size_group_id)
+    .map((p) => p.id);
+}
+
 export async function loadProduct(id: string): Promise<EditorProduct | null> {
   const supabase = await getServerSupabase();
   const { data } = await supabase

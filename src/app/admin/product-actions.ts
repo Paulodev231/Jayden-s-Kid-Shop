@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { type ActionFailure, type ActionResult, dbFailure, guarded } from "@/lib/admin-result";
 import { requireAdmin } from "@/lib/auth";
-import { CATALOGUE_TAG, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
+import { CATALOGUE_TAG, MAX_BULK_PRODUCTS, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { slugify } from "@/lib/slug";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { InvalidInput, bool, int, text, uuid, uuidOrNull } from "@/lib/validate";
@@ -157,6 +157,72 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
       imagePaths: images.map((i) => i.storage_path),
       cleanupFailed,
     };
+  });
+}
+
+/**
+ * "Add many": one hidden, unfinished product per photo, to be finished later.
+ * Each item's id was chosen in the browser so its photo could upload into the
+ * product's own folder first. save_product is keyed on that id, so sending the
+ * same list again after a dropped connection creates nothing twice.
+ */
+export async function createProducts(input: Record<string, unknown>): Promise<ActionFailure | { ok: true; ids: string[] }> {
+  return guarded(async () => {
+    await requireAdmin();
+    if (!Array.isArray(input.items) || input.items.length === 0) throw new InvalidInput("Add at least one photo.");
+    if (input.items.length > MAX_BULK_PRODUCTS) throw new InvalidInput(`At most ${MAX_BULK_PRODUCTS} at a time.`);
+
+    const audience = typeof input.audience === "string" ? input.audience : "";
+    if (!(AUDIENCES as readonly string[]).includes(audience)) throw new InvalidInput("Girls or boys: invalid value.");
+    const category_id = uuidOrNull(input.category_id, "Category");
+
+    const items = input.items.map((row: unknown) => {
+      const r = (row ?? {}) as Record<string, unknown>;
+      const id = uuid(r.id, "Product");
+      const image = (r.image ?? {}) as Record<string, unknown>;
+      const storage_path = typeof image.storage_path === "string" ? image.storage_path : "";
+      if (!IMAGE_PATH.test(storage_path) || !storage_path.startsWith(`products/${id}/`)) {
+        throw new InvalidInput("A photo didn't upload correctly. Remove it and add it again.");
+      }
+      return {
+        id,
+        image: {
+          storage_path,
+          width: int(image.width, "Photo width", { min: 1, max: 10000, required: false }),
+          height: int(image.height, "Photo height", { min: 1, max: 10000, required: false }),
+        },
+      };
+    });
+    if (new Set(items.map((i) => i.id)).size !== items.length) throw new InvalidInput("The same photo was sent twice.");
+
+    const supabase = await getServerSupabase();
+    // Newest first in the Products list: create the last photo first, so the
+    // list keeps the order she picked them in.
+    const ids: string[] = [];
+    for (const item of [...items].reverse()) {
+      // Already created by an earlier try: leave it (and any edits) alone.
+      const { data: existing } = await supabase.from("products").select("id").eq("id", item.id).maybeSingle();
+      if (!existing) {
+        const { error } = await supabase.rpc("save_product", {
+          p: {
+            id: item.id,
+            slug: "produit",
+            audience,
+            category_id,
+            is_active: false,
+            stock: [],
+            images: [item.image],
+          },
+        });
+        if (error) {
+          if (ids.length) updateTag(CATALOGUE_TAG);
+          return dbFailure(error);
+        }
+      }
+      ids.push(item.id);
+    }
+    updateTag(CATALOGUE_TAG);
+    return { ok: true, ids: ids.reverse() };
   });
 }
 

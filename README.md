@@ -277,6 +277,18 @@ straight to it. In this order:
    - **Girls / Boys / Both**: customers can filter the shop by girls or boys,
      and the home page shows a Girls tile and a Boys tile. *Both* appears in
      both.
+6. **Lots of new stock? Products → Add many at once.** Pick up to 30 photos,
+   **one per garment**. Each photo becomes its own hidden item. Optionally tap
+   *Girls* / *Boys* / *Both* and a category to apply to all of them, then tap
+   **Create**. You land on the **To finish** list:
+   - Tap the first item. The card at the top says **EDITING** with that
+     item's photo, and the pink bar says *To finish: item 1 of 12*.
+   - Type its name and price (and sizes when you have them), then tap
+     **Save and next**: it saves and opens the next unfinished item.
+   - Back on **Products**, the item you were last on is outlined in pink
+     with **Just edited**, so you never lose your place.
+   - Extra photos of the same garment (the back, details) are added from
+     that item's own page.
 
 ✅ **It worked if** every item in the **Shop setup** checklist has a tick.
 

@@ -41,12 +41,15 @@ export type Photo = {
   blob: Blob | null;
   /** Uploaded in this visit, so not yet referenced by the product. */
   isNew: boolean;
+  /** The product this photo belongs to (its storage folder). */
+  productId: string;
 };
 
 export type StoredPhoto = { storage_path: string; width: number | null; height: number | null };
 
 export function photoFromStored(p: StoredPhoto, isNew = false): Photo {
   return {
+    productId: p.storage_path.split("/")[1] ?? "",
     key: p.storage_path,
     status: isNew ? "uploaded" : "saved",
     path: p.storage_path,
@@ -64,7 +67,15 @@ export function photoFromStored(p: StoredPhoto, isNew = false): Photo {
 
 class UploadError extends Error {}
 
-export function usePhotos(productId: string, initial: StoredPhoto[]) {
+/**
+ * `onePerProduct`: "Add many" mode. Every photo picked starts its own new
+ * product (own id, own folder) instead of joining `productId`.
+ */
+export function usePhotos(
+  productId: string,
+  initial: StoredPhoto[],
+  { max = MAX_PHOTOS, onePerProduct = false }: { max?: number; onePerProduct?: boolean } = {},
+) {
   const [photos, setPhotos] = useState<Photo[]>(() => initial.map((p) => photoFromStored(p)));
   const started = useRef(new Set<string>());
   const requests = useRef(new Map<string, XMLHttpRequest>());
@@ -87,7 +98,7 @@ export function usePhotos(productId: string, initial: StoredPhoto[]) {
       if (!started.current.has(job)) {
         started.current.add(job);
         update(next.key, { status: "compressing", error: null, failedAt: null });
-        const { key, file } = next;
+        const { key, file, productId: folder } = next;
         compressImage(file)
           .then((out) => {
             const preview = URL.createObjectURL(out.blob);
@@ -99,7 +110,7 @@ export function usePhotos(productId: string, initial: StoredPhoto[]) {
               width: out.width,
               height: out.height,
               preview,
-              path: `products/${productId}/${crypto.randomUUID()}.${out.ext}`,
+              path: `products/${folder}/${crypto.randomUUID()}.${out.ext}`,
             });
           })
           .catch((error: unknown) => {
@@ -137,7 +148,7 @@ export function usePhotos(productId: string, initial: StoredPhoto[]) {
           requests.current.delete(key);
         });
     }
-  }, [photos, productId, update]);
+  }, [photos, update]);
 
   // Free preview memory when leaving the page.
   useEffect(() => {
@@ -168,7 +179,7 @@ export function usePhotos(productId: string, initial: StoredPhoto[]) {
   /** Adds picked files. Returns how many were left out over the limit. */
   const add = useCallback((files: FileList | File[]) => {
     const picked = Array.from(files);
-    const room = Math.max(0, MAX_PHOTOS - current.current.length);
+    const room = Math.max(0, max - current.current.length);
     const added: Photo[] = picked.slice(0, room).map((file) => ({
       key: crypto.randomUUID(),
       status: "waiting",
@@ -182,11 +193,12 @@ export function usePhotos(productId: string, initial: StoredPhoto[]) {
       file,
       blob: null,
       isNew: true,
+      productId: onePerProduct ? crypto.randomUUID() : productId,
     }));
     current.current = [...current.current, ...added];
     setPhotos((list) => [...list, ...added]);
     return picked.length - added.length;
-  }, []);
+  }, [max, onePerProduct, productId]);
 
   const retry = useCallback((key: string) => {
     setPhotos((list) =>

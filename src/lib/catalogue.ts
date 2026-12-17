@@ -1,6 +1,9 @@
 import { supabaseUrl } from "@/lib/env";
 
 /** Storage bucket holding product photos (see supabase/schema.sql). */
+/** "Add many": photos (= new products) per batch. */
+export const MAX_BULK_PRODUCTS = 30;
+
 export const PRODUCT_IMAGES_BUCKET = "product-images";
 
 /**
