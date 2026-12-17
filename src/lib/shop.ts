@@ -117,7 +117,16 @@ export async function loadCatalogue(): Promise<Catalogue> {
       .select("id, name_fr, name_en, size_options(id, label_fr, label_en, position, height_min_cm, height_max_cm, chest_cm, waist_cm)")
       .order("position"),
   ]);
-  // Throwing keeps the previous cached catalogue on the site.
+  // Throwing keeps the previous cached catalogue on the site (and stops a
+  // Vercel build, so the working version stays live).
+  for (const result of [products, categories, groups]) {
+    if (result.error && /does not exist|could not find/i.test(result.error.message)) {
+      throw new Error(
+        `The database is older than this code (${result.error.message}). ` +
+          "Run supabase/schema.sql again in Supabase (README step 3), then redeploy in Vercel.",
+      );
+    }
+  }
   if (products.error) throw new Error(`catalogue: ${products.error.message}`);
   if (categories.error) throw new Error(`categories: ${categories.error.message}`);
   if (groups.error) throw new Error(`sizes: ${groups.error.message}`);

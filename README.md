@@ -391,6 +391,7 @@ It opens like an app, with the shop's logo as the icon.
 | A photo says *"No connection. Tap Retry"* | Mobile data dropped during upload | Tap **Retry** on that photo when signal is back; the others are not affected |
 | A photo says *"This photo format can't be read"* | Some phones save photos in a format browsers can't open | Take a screenshot of the photo and upload that, or change the camera setting to JPEG ("Most compatible" on iPhone) |
 | *"Couldn't save"* after uploading photos to a product | `schema.sql` is older than the code | Step 3 again with the latest file |
+| Your changes don't appear on the live site; Vercel → **Deployments** shows **Error**, and the log says *"The database is older than this code"* or *"column … does not exist"* | The code was updated but `schema.sql` wasn't re-run, so Vercel refuses to publish it (the previous version stays live) | Step 3 again with the latest file, then in Vercel → **Deployments**, open the top one → **⋯** → **Redeploy** |
 | SQL error when running a file | Usually a partial copy | Make sure you used **Copy raw file**, and pasted into an *empty* query |
 | Checkout says *"Online ordering opens very soon"* | No Mobile Money number | Step 12, item 1 |
 | A change in the admin isn't on the shop yet | The shop keeps a copy for speed | Wait a minute and reload |
