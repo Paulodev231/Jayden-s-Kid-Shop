@@ -46,7 +46,8 @@ export async function loadProduct(id: string): Promise<EditorProduct | null> {
   const { data } = await supabase
     .from("products")
     .select(
-      "id, slug, name_fr, name_en, description_fr, description_en, fabric_fr, fabric_en, care_fr, care_en, category_id, size_group_id, price, badge, audience, is_active, product_variants(size_option_id, stock), product_images(storage_path, position, width, height)",
+      // `*`: still works before the latest schema.sql (no audience column yet).
+      "*, product_variants(size_option_id, stock), product_images(storage_path, position, width, height)",
     )
     .eq("id", id)
     .maybeSingle();

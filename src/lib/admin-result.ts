@@ -20,6 +20,14 @@ export function dbFailure(error: DbError, inUse?: string): ActionFailure {
   if (code === "23503") {
     return { ok: false, error: inUse ?? "This is still in use elsewhere, so it can't be removed." };
   }
+  if (code === "23502") {
+    // NOT NULL on price/size group: the database predates "finish later".
+    return {
+      ok: false,
+      error:
+        "Add a price and sizes before saving. (To save items without them, run supabase/schema.sql again: README step 3.)",
+    };
+  }
   if (code === "23505") return { ok: false, error: "Something with this name already exists." };
   if (code === "23514" || code === "22P02") {
     return { ok: false, error: "One of the values isn't allowed. Check the form and try again." };

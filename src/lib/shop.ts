@@ -107,7 +107,10 @@ export async function loadCatalogue(): Promise<Catalogue> {
     db
       .from("products")
       .select(
-        "id, slug, name_fr, name_en, description_fr, description_en, fabric_fr, fabric_en, care_fr, care_en, price, badge, audience, category_id, size_group_id, created_at, product_images(storage_path, position, width, height), product_variants(id, stock, size_option_id)",
+        // `*` rather than a column list: the shop keeps working (and Vercel
+        // keeps building) on a database that hasn't had the latest
+        // schema.sql yet. A missing column is just undefined.
+        "*, product_images(storage_path, position, width, height), product_variants(id, stock, size_option_id)",
       )
       .eq("is_active", true)
       .order("created_at", { ascending: false }),

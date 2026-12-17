@@ -35,7 +35,8 @@ async function ProductsData() {
   const { data: products } = await supabase
     .from("products")
     .select(
-      "id, name_fr, name_en, price, is_active, badge, audience, size_group_id, categories(name_fr, name_en), product_images(storage_path, position), product_variants(stock)",
+      // `*`: still works before the latest schema.sql (no audience column yet).
+      "*, categories(name_fr, name_en), product_images(storage_path, position), product_variants(stock)",
     )
     .order("created_at", { ascending: false });
 
