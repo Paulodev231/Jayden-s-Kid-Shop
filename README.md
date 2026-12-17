@@ -254,10 +254,8 @@ straight to it. In this order:
    customer pays only for the clothes and you agree the delivery fee and time
    with them by phone or WhatsApp. If you ever add zones, the customer picks
    one at checkout and its fee is added to what they pay.
-3. **Sizes.** Tap **New size group** (for example *Enfants jusqu’à 15 ans*), then
-   **Add a size** for each size, smallest first. Add the height, chest and
-   waist in cm: they become the size guide customers check before paying.
-   Use the ↑ ↓ arrows to fix the order.
+3. **Sizes: nothing to set up.** Each item has its own sizes, entered on
+   the item itself (step 5).
 4. **More → Categories** (optional). For example *Robes*, *Ensembles*.
 5. **Products → Add.** Tap **Add photos** and pick the photos of **one**
    garment (front, back, details). Each photo is made smaller on the phone
@@ -271,6 +269,13 @@ straight to it. In this order:
      under **More details**, all optional.
    - Come back any time from **Products** to finish it. Unfinished products
      say what they still need in pink (*To finish: name, price*).
+   - **Sizes and stock**: tap **Add a size**, type the **age** (*3* to *4*,
+     with **Years**, or *0* to *6* with **Months**), the **height in cm** if
+     you know it (*98* to *104*, optional) and **how many you have**. Tap
+     **Add another size** for the next one: it fills in the next age for you.
+     Customers see *3–4 ans* and the height in the item's size table and in
+     the **Size guide**, which is built from your items automatically. Sizes
+     are put in age order when you save.
    - New products are **hidden**. The **In the shop** box lists what's needed
      before one can be shown (a photo, a name, a price and sizes); the switch
      turns on once all four are ticked.
@@ -446,12 +451,12 @@ src/
     login/                 sign in
     (panel)/               signed-in screens
       (tabs)/              screens with the bottom tab bar: Today, Orders,
-                           Products, Sizes, More (+ Categories, Delivery)
+                           Products, More (+ Categories, Delivery)
       orders/[id]/         order detail + status buttons
       products/            product editor (new, [id])
       settings/            shop settings
     actions.ts             sign in / sign out
-    catalogue-actions.ts   sizes, categories, delivery zones, reordering
+    catalogue-actions.ts   categories, delivery zones, reordering
     product-actions.ts     save / show-hide / delete product
     order-actions.ts       order status changes (paid, sent, delivered, cancel)
     settings-actions.ts    store settings
@@ -473,6 +478,7 @@ src/
     image-compress.ts      in-browser resize to 1600px WebP, <= 250 KB
     validate.ts            server-side input checks for Server Actions
     money.ts               integer FCFA -> "8 500 FCFA"
+    sizes.ts               per-item sizes: age labels ("3–4 ans"), age order
     phone.ts               Cameroonian mobile validation, tel:/WhatsApp links
     use-safe-action.ts     form submit that never loses typed input
     supabase/
@@ -510,7 +516,7 @@ each one:
 
 - **MoMo number and account name** customers pay to (Settings).
 - **WhatsApp number** (Settings). The buttons appear once it is set.
-- **Size measurements** in cm for the size guide (Sizes: one set per size,
-  shared by every garment in that size group).
+- **Heights in cm** for each size (on each item, step 4): they make the size
+  guide customers check before paying.
 - **Category names** (More → Categories: add, rename, hide, reorder, delete).
 - **Email**: optional, needs a domain (step 14).

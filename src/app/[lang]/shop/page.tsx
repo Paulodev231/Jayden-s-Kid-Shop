@@ -4,6 +4,7 @@ import { PageHero } from "@/components/shop/Heading";
 import { ProductCard, cardLabels, toCard } from "@/components/shop/ProductCard";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { tx } from "@/lib/catalogue";
+import { ageSortKey } from "@/lib/sizes";
 import { slugify } from "@/lib/slug";
 import { AUDIENCES, getCatalogue } from "@/lib/shop";
 import { ShopBrowser, type BrowserProduct } from "./ShopBrowser";
@@ -25,19 +26,20 @@ export default async function ShopPage() {
     sizeSlugs: p.sizes.filter((s) => s.stock > 0).map((s) => slugify(tx(s.label, locale), "")),
   }));
 
-  // One chip per size label, in size order (groups in order, then options).
+  // One chip per size label, youngest first (each product has its own sizes).
   const seen = new Set<string>();
-  const sizes: { slug: string; label: string }[] = [];
+  const sizes: { slug: string; label: string; order: number }[] = [];
   for (const g of catalogue.sizeGroups) {
     for (const o of g.options) {
       const label = tx(o.label, locale);
       const slug = slugify(label, "");
       if (slug && !seen.has(slug)) {
         seen.add(slug);
-        sizes.push({ slug, label });
+        sizes.push({ slug, label, order: ageSortKey(o.label) });
       }
     }
   }
+  sizes.sort((a, b) => a.order - b.order);
   const usedSizes = sizes.filter((s) => products.some((p) => p.sizeSlugs.includes(s.slug)));
   const categories = catalogue.categories
     .filter((c) => products.some((p) => p.categoryId === c.id))

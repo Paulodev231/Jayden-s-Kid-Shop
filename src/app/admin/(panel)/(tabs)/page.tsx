@@ -29,7 +29,7 @@ async function DashboardData() {
   const count = (query: PromiseLike<{ count: number | null }>) =>
     Promise.resolve(query).then((r) => r.count ?? 0);
 
-  const [claimed, awaiting, sizeGroups, activeProducts, settings] =
+  const [claimed, awaiting, activeProducts, settings] =
     await Promise.all([
       count(
         db
@@ -43,7 +43,6 @@ async function DashboardData() {
           .select("*", { count: "exact", head: true })
           .eq("status", "awaiting_payment"),
       ),
-      count(db.from("size_groups").select("*", { count: "exact", head: true })),
       count(
         db
           .from("products")
@@ -85,12 +84,6 @@ async function DashboardData() {
       label: "WhatsApp number",
       why: "Turns on the WhatsApp buttons on the shop.",
       href: "/admin/settings",
-    },
-    {
-      done: sizeGroups > 0,
-      label: "Sizes",
-      why: "Every product needs a size group.",
-      href: "/admin/sizes",
     },
     {
       done: activeProducts > 0,

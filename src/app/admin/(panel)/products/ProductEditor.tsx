@@ -7,17 +7,17 @@ import { Field } from "@/components/admin/Field";
 import { MoneyField } from "@/components/admin/MoneyField";
 import { PhotoList } from "@/components/admin/PhotoList";
 import { SaveBar } from "@/components/admin/SaveBar";
-import { Button, ErrorNote, NETWORK_ERROR, Select, Sheet, Stepper, TextArea, Toggle } from "@/components/admin/ui";
+import { Button, ErrorNote, NETWORK_ERROR, PlusIcon, Select, Sheet, Stepper, TextArea, Toggle } from "@/components/admin/ui";
 import { type StoredPhoto, savablePhotos, usePhotos } from "@/components/admin/usePhotos";
 import { PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
+import { type AgeUnit, type EditorSize, MAX_SIZES, type SizeRow, ageLabel, nextSizeRow, toSizeRow } from "@/lib/sizes";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { useSafeAction } from "@/lib/use-safe-action";
 import { AUDIENCE_CHOICES, LAST_EDITED_KEY } from "./shared";
 
 export type EditorOptions = {
   categories: { id: string; name: string }[];
-  sizeGroups: { id: string; name: string; options: { id: string; label: string }[] }[];
 };
 
 export type EditorProduct = {
@@ -37,7 +37,7 @@ export type EditorProduct = {
   badge: string | null;
   audience: string | null;
   is_active: boolean;
-  stock: Record<string, number>;
+  sizes: EditorSize[];
   images: StoredPhoto[];
 };
 
@@ -46,7 +46,6 @@ type Form = {
   name_en: string;
   price: string;
   category_id: string;
-  size_group_id: string;
   badge: string;
   audience: string;
   is_active: boolean;
@@ -56,29 +55,30 @@ type Form = {
   fabric_en: string;
   care_fr: string;
   care_en: string;
-  stock: Record<string, number>;
+  sizes: SizeRow[];
 };
 
-type TextKey = Exclude<keyof Form, "is_active" | "stock">;
+type TextKey = Exclude<keyof Form, "is_active" | "sizes">;
 
 type Draft = {
-  v: 2;
+  v: 3;
   id: string;
   at: number;
   form: Form;
-  originals: Record<string, number>;
   photos: StoredPhoto[];
   newPaths: string[];
 };
 
-function toForm(product: EditorProduct | null, options: EditorOptions): Form {
+let rowCount = 0;
+const rowKey = () => `size-${Date.now().toString(36)}-${++rowCount}`;
+const toRows = (sizes: EditorSize[]) => sizes.map((s) => toSizeRow(s, rowKey()));
+
+function toForm(product: EditorProduct | null): Form {
   return {
     name_fr: product?.name_fr ?? "",
     name_en: product?.name_en ?? "",
     price: product?.price ? String(product.price) : "",
     category_id: product?.category_id ?? "",
-    // A new product starts in the only size group, if there is just one.
-    size_group_id: product ? (product.size_group_id ?? "") : options.sizeGroups.length === 1 ? options.sizeGroups[0].id : "",
     badge: product?.badge ?? "",
     audience: product?.audience ?? "",
     is_active: product?.is_active ?? false,
@@ -88,7 +88,7 @@ function toForm(product: EditorProduct | null, options: EditorOptions): Form {
     fabric_en: product?.fabric_en ?? "",
     care_fr: product?.care_fr ?? "",
     care_en: product?.care_en ?? "",
-    stock: product?.stock ?? {},
+    sizes: toRows(product?.sizes ?? []),
   };
 }
 
@@ -98,7 +98,7 @@ function readDraft(key: string): Draft | null {
   try {
     const raw = localStorage.getItem(key);
     const draft = raw ? (JSON.parse(raw) as Draft) : null;
-    return draft?.v === 2 ? draft : null;
+    return draft?.v === 3 ? draft : null;
   } catch {
     return null;
   }
@@ -119,11 +119,8 @@ export function ProductEditor({
   const router = useRouter();
   const isNew = product === null;
   const [id, setId] = useState(initialId);
-  const [saved, setSaved] = useState(() => toForm(product, options));
+  const [saved, setSaved] = useState(() => toForm(product));
   const [form, setForm] = useState(saved);
-  // Stock as last read from the database. Saving sends the change against
-  // this, so a sale made while she was editing isn't overwritten.
-  const [originals, setOriginals] = useState<Record<string, number>>(product?.stock ?? {});
   const [savedPhotos, setSavedPhotos] = useState<StoredPhoto[]>(product?.images ?? []);
   const photos = usePhotos(id, product?.images ?? []);
   const [status, setStatus] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
@@ -132,7 +129,6 @@ export function ProductEditor({
   const save = useSafeAction(saveProduct);
   const remove = useSafeAction(deleteProduct);
 
-  const group = options.sizeGroups.find((g) => g.id === form.size_group_id);
   const photosToSave = useMemo(() => savablePhotos(photos.photos), [photos.photos]);
   const failedPhotos = photos.photos.filter((p) => p.status === "failed").length;
   const dirty =
@@ -161,11 +157,10 @@ export function ProductEditor({
       try {
         if (!dirty) return localStorage.removeItem(key);
         const draft: Draft = {
-          v: 2,
+          v: 3,
           id,
           at: Date.now(),
           form,
-          originals,
           photos: photosToSave,
           newPaths: photos.photos.filter((p) => p.isNew && p.status === "uploaded").map((p) => p.path!),
         };
@@ -175,12 +170,11 @@ export function ProductEditor({
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [dirty, form, originals, photosToSave, photos.photos, id, key, offer]);
+  }, [dirty, form, photosToSave, photos.photos, id, key, offer]);
 
   function restoreDraft(draft: Draft) {
     setId(draft.id);
     setForm(draft.form);
-    setOriginals(draft.originals);
     photos.replace(draft.photos, new Set(draft.newPaths));
     setOffer(null);
     setStatus({ tone: "info", text: "Restored. Check it, then tap Save." });
@@ -218,11 +212,9 @@ export function ProductEditor({
     const result = await save.run({
       id,
       ...form,
-      stock: (group?.options ?? []).map((o) => ({
-        size_option_id: o.id,
-        stock: form.stock[o.id] ?? 0,
-        original: originals[o.id] ?? 0,
-      })),
+      // Each size carries the stock read from the database: saving sends the
+      // change, so a sale made while she was editing isn't overwritten.
+      sizes: form.sizes,
       images: sentPhotos,
     });
     if (!result) {
@@ -239,8 +231,7 @@ export function ProductEditor({
       router.replace(`/admin/products/${result.id}?created=1`);
       return true;
     }
-    const nextForm = { ...form, stock: { ...form.stock, ...result.stock } };
-    setOriginals(result.stock);
+    const nextForm = { ...form, sizes: toRows(result.sizes) };
     setForm(nextForm);
     setSaved(nextForm);
     setSavedPhotos(sentPhotos);
@@ -289,21 +280,19 @@ export function ProductEditor({
   }
 
   const displayName = form.name_fr.trim() || form.name_en.trim();
-  const ready = photosToSave.length > 0 && !!displayName && !!form.price && !!form.size_group_id;
+  const ready = photosToSave.length > 0 && !!displayName && !!form.price && form.sizes.length > 0;
   const readiness = [
     { label: "A photo", done: photosToSave.length > 0 },
     { label: "A name", done: !!displayName },
     { label: "A price", done: !!form.price },
-    { label: "Sizes", done: !!form.size_group_id },
+    { label: "Sizes", done: form.sizes.length > 0 },
   ];
   const moreFilled = [form.description_fr, form.fabric_fr, form.care_fr, form.badge, form.name_en, form.description_en, form.fabric_en, form.care_en].some(Boolean);
   const justCreated = useSearchParams().get("created") === "1" && !dirty;
 
-  const stockTotal = (group?.options ?? []).reduce((sum, o) => sum + (form.stock[o.id] ?? 0), 0);
-  const droppedStock =
-    !isNew && product && product.size_group_id && product.size_group_id !== form.size_group_id
-      ? Object.values(product.stock).reduce((a, b) => a + b, 0)
-      : 0;
+  const stockTotal = form.sizes.reduce((sum, s) => sum + s.stock, 0);
+  const setSize = (key: string, change: Partial<SizeRow>) =>
+    set("sizes", form.sizes.map((s) => (s.key === key ? { ...s, ...change } : s)));
 
   return (
     <form
@@ -411,50 +400,34 @@ export function ProductEditor({
         step={4}
         title="Sizes and stock"
         text={
-          group
+          form.sizes.length
             ? `${stockTotal} in stock in total. Sizes with 0 show as sold out.`
             : "Can be added later. Needed before it can be shown in the shop."
         }
       >
-        {options.sizeGroups.length ? (
-          <>
-            <Select
-              id="size-group"
-              label="Size group"
-              hint={
-                droppedStock
-                  ? `Changing the group removes the stock entered for the old sizes (${droppedStock}).`
-                  : "The size guide measurements (height, chest, waist) are set once per size in the Sizes tab."
-              }
-              {...text("size_group_id")}
-            >
-              <option value="">Not chosen yet</option>
-              {options.sizeGroups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </Select>
-            {group?.options.length ? (
-              <ul className="flex flex-col divide-y divide-line">
-                {group.options.map((o) => (
-                  <li key={o.id} className="flex items-center justify-between gap-3 py-2">
-                    <span className="font-bold">{o.label}</span>
-                    <Stepper
-                      label={`Stock for ${o.label}`}
-                      value={form.stock[o.id] ?? 0}
-                      onChange={(n) => set("stock", { ...form.stock, [o.id]: n })}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : group ? (
-              <p className="text-[15px] text-ink-muted">This size group has no sizes yet. Add them in Sizes.</p>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-[15px] text-ink-muted">Add a size group in Sizes first.</p>
-        )}
+        {form.sizes.length ? (
+          <ol className="flex flex-col gap-3">
+            {form.sizes.map((size, i) => (
+              <SizeCard
+                key={size.key}
+                n={i + 1}
+                size={size}
+                onChange={(change) => setSize(size.key, change)}
+                onRemove={() => set("sizes", form.sizes.filter((s) => s.key !== size.key))}
+              />
+            ))}
+          </ol>
+        ) : null}
+        {form.sizes.length < MAX_SIZES ? (
+          <Button
+            variant="secondary"
+            data-testid="add-size"
+            onClick={() => set("sizes", [...form.sizes, nextSizeRow(form.sizes.at(-1), rowKey())])}
+          >
+            <PlusIcon />
+            {form.sizes.length ? "Add another size" : "Add a size"}
+          </Button>
+        ) : null}
       </Section>
 
       <details
@@ -509,7 +482,7 @@ export function ProductEditor({
             </li>
           ))}
         </ul>
-        {group && stockTotal === 0 ? (
+        {form.sizes.length && stockTotal === 0 ? (
           <p className="rounded-2xl bg-pink-50 px-4 py-3 text-[15px] font-bold text-pink-700 ring-1 ring-pink-200" role="note">
             Every size is at 0, so customers see it as <span className="whitespace-nowrap">“Sold out”</span>. Enter
             how many you have of each size in step 4.
@@ -575,6 +548,122 @@ export function ProductEditor({
   );
 }
 
+const numberInput =
+  "h-12 w-16 rounded-xl border border-line bg-white text-center text-lg font-extrabold tabular-nums outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
+
+/** One size: age range, optional height range in cm, and how many she has. */
+function SizeCard({
+  n,
+  size,
+  onChange,
+  onRemove,
+}: {
+  n: number;
+  size: SizeRow;
+  onChange: (change: Partial<SizeRow>) => void;
+  onRemove: () => void;
+}) {
+  const id = `size-${size.key}`;
+  const digits = (v: string, max: number) => v.replace(/\D/g, "").slice(0, max);
+  const from = size.ageFrom === "" ? null : Number(size.ageFrom);
+  const to = size.ageTo === "" ? null : Number(size.ageTo);
+  const preview = from !== null ? ageLabel(from, to, size.unit).fr : size.oldLabel;
+  const units: { value: AgeUnit; label: string }[] = [
+    { value: "years", label: "Years" },
+    { value: "months", label: "Months" },
+  ];
+  return (
+    <li className="flex flex-col gap-3 rounded-[20px] bg-surface p-4 ring-1 ring-line" data-testid="size-row">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-extrabold">
+          Size {n}
+          {preview ? <span className="ml-2 rounded-full bg-white px-2.5 py-0.5 text-sm font-bold text-blue-600 ring-1 ring-blue-200">{preview}</span> : null}
+        </p>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="-mr-2 min-h-11 rounded-full px-3 text-sm font-bold text-pink-700 hover:bg-pink-50"
+          aria-label={`Remove size ${n}`}
+        >
+          Remove
+        </button>
+      </div>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold">Age</legend>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            id={`${id}-from`}
+            aria-label={`Size ${n}: age from`}
+            inputMode="numeric"
+            placeholder="3"
+            className={numberInput}
+            value={size.ageFrom}
+            onChange={(e) => onChange({ ageFrom: digits(e.target.value, 2) })}
+          />
+          <span className="text-sm font-bold text-ink-muted">to</span>
+          <input
+            aria-label={`Size ${n}: age to (optional)`}
+            inputMode="numeric"
+            placeholder="4"
+            className={numberInput}
+            value={size.ageTo}
+            onChange={(e) => onChange({ ageTo: digits(e.target.value, 2) })}
+          />
+          <div role="group" aria-label={`Size ${n}: years or months`} className="flex rounded-xl bg-white p-1 ring-1 ring-line">
+            {units.map((u) => (
+              <button
+                key={u.value}
+                type="button"
+                aria-pressed={size.unit === u.value}
+                onClick={() => onChange({ unit: u.value })}
+                className={`min-h-10 rounded-lg px-3 text-sm font-extrabold ${
+                  size.unit === u.value ? "bg-blue-600 text-white" : "text-ink"
+                }`}
+              >
+                {u.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {size.oldLabel && from === null ? (
+          <p className="text-sm text-ink-muted">Shown as “{size.oldLabel}” until you enter an age.</p>
+        ) : null}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold">
+          Height in cm <span className="font-normal text-ink-muted">(optional)</span>
+        </legend>
+        <div className="flex items-center gap-2">
+          <input
+            aria-label={`Size ${n}: height from, in cm`}
+            inputMode="numeric"
+            placeholder="98"
+            className={numberInput}
+            value={size.heightMin}
+            onChange={(e) => onChange({ heightMin: digits(e.target.value, 3) })}
+          />
+          <span className="text-sm font-bold text-ink-muted">to</span>
+          <input
+            aria-label={`Size ${n}: height to, in cm`}
+            inputMode="numeric"
+            placeholder="104"
+            className={numberInput}
+            value={size.heightMax}
+            onChange={(e) => onChange({ heightMax: digits(e.target.value, 3) })}
+          />
+          <span className="text-sm font-bold text-ink-muted">cm</span>
+        </div>
+      </fieldset>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-bold">How many you have</span>
+        <Stepper label={`Size ${n}: stock`} value={size.stock} onChange={(stock) => onChange({ stock })} />
+      </div>
+    </li>
+  );
+}
 
 /**
  * Which product is open, always in view: photo, name, price and whether

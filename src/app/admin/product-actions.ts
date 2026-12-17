@@ -5,6 +5,7 @@ import { type ActionFailure, type ActionResult, dbFailure, guarded } from "@/lib
 import { requireAdmin } from "@/lib/auth";
 import { CATALOGUE_TAG, MAX_BULK_PRODUCTS, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { slugify } from "@/lib/slug";
+import { AGE_LIMITS, type AgeUnit, type EditorSize, HEIGHT_LIMITS, MAX_SIZES, ageLabel, ageSortKey, privateGroupName } from "@/lib/sizes";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { InvalidInput, bool, int, text, uuid, uuidOrNull } from "@/lib/validate";
 
@@ -18,7 +19,7 @@ export type SaveProductResult =
   | {
       ok: true;
       id: string;
-      stock: Record<string, number>;
+      sizes: EditorSize[];
       imagePaths: string[];
       cleanupFailed: boolean;
     };
@@ -30,6 +31,10 @@ export type SaveProductResult =
  *
  * Only a photo or a name is needed to save: the rest can be added later. A
  * product needs a name, a price, sizes and a photo before it can be shown.
+ *
+ * Sizes belong to the product: each is an age range (and optionally a height
+ * range in cm) with its stock. They are kept in the product's own size group
+ * (see src/lib/sizes.ts), so no shared list has to be set up first.
  */
 export async function saveProduct(input: Record<string, unknown>): Promise<SaveProductResult> {
   return guarded(async () => {
@@ -41,22 +46,13 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
 
     const price = int(input.price, "Price", { min: 1, max: 10_000_000, required: false });
     const category_id = uuidOrNull(input.category_id, "Category");
-    const size_group_id = uuidOrNull(input.size_group_id, "Size group");
 
     const badge = typeof input.badge === "string" ? input.badge : "";
     if (!(BADGES as readonly string[]).includes(badge)) throw new InvalidInput("Badge: invalid value.");
     const audience = typeof input.audience === "string" ? input.audience : "";
     if (!(AUDIENCES as readonly string[]).includes(audience)) throw new InvalidInput("Girls or boys: invalid value.");
 
-    if (!Array.isArray(input.stock) || input.stock.length > 60) throw new InvalidInput("Stock: invalid list.");
-    const stock = input.stock.map((row: unknown) => {
-      const r = (row ?? {}) as Record<string, unknown>;
-      return {
-        size_option_id: uuid(r.size_option_id, "Size"),
-        stock: int(r.stock, "Stock", { min: 0, max: 9999 })!,
-        original: int(r.original, "Stock", { min: 0, max: 9999 })!,
-      };
-    });
+    const sizes = readSizes(input.sizes);
 
     if (!Array.isArray(input.images) || input.images.length > MAX_PHOTOS) {
       throw new InvalidInput(`At most ${MAX_PHOTOS} photos per product.`);
@@ -77,7 +73,6 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
     if (!name_fr && !name_en && images.length === 0) {
       throw new InvalidInput("Add a photo or a name first.");
     }
-    if (!size_group_id && stock.length) throw new InvalidInput("Choose the size group for this stock.");
 
     const is_active = bool(input.is_active);
     if (is_active) {
@@ -85,7 +80,7 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
         images.length ? null : "a photo",
         name_fr || name_en ? null : "a name",
         price ? null : "a price",
-        size_group_id ? null : "sizes",
+        sizes.length ? null : "sizes",
       ].filter(Boolean);
       if (missing.length) {
         throw new InvalidInput(`To show it in the shop, add ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.`);
@@ -94,16 +89,47 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
 
     const supabase = await getServerSupabase();
 
-    // The sizes must be exactly the ones in the chosen group.
-    if (size_group_id) {
-      const { data: options, error: optionsError } = await supabase
-        .from("size_options")
+    // The product's own sizes: update the ones she edited, add new ones.
+    const { data: group, error: groupError } = await supabase
+      .from("size_groups")
+      .select("id, size_options(id)")
+      .eq("name_en", privateGroupName(id))
+      .maybeSingle();
+    if (groupError) return dbFailure(groupError);
+    let size_group_id = group?.id ?? null;
+    if (!size_group_id && sizes.length) {
+      const { data: created, error: createError } = await supabase
+        .from("size_groups")
+        .insert({ name_en: privateGroupName(id), position: 1000 })
         .select("id")
-        .eq("size_group_id", size_group_id);
-      if (optionsError) return dbFailure(optionsError);
-      const allowed = new Set(options.map((o) => o.id));
-      if (stock.some((s) => !allowed.has(s.size_option_id))) {
-        throw new InvalidInput("The sizes changed while you were editing. Reload the page and check the stock.");
+        .single();
+      if (createError) return dbFailure(createError);
+      size_group_id = created.id;
+    }
+    const own = new Set((group?.size_options ?? []).map((o) => o.id));
+    const stock: { size_option_id: string; stock: number; original: number }[] = [];
+    for (const [position, size] of sizes.entries()) {
+      const values = {
+        label_fr: size.label.fr,
+        label_en: size.label.en,
+        height_min_cm: size.heightMin,
+        height_max_cm: size.heightMax,
+        position,
+      };
+      if (size.optionId && own.has(size.optionId)) {
+        const { error: updateError } = await supabase.from("size_options").update(values).eq("id", size.optionId);
+        if (updateError) return dbFailure(updateError);
+        stock.push({ size_option_id: size.optionId, stock: size.stock, original: size.original });
+      } else {
+        // New, or one from the old shared size lists: it becomes the product's own.
+        const { data: option, error: insertError } = await supabase
+          .from("size_options")
+          .insert({ ...values, size_group_id: size_group_id! })
+          .select("id")
+          .single();
+        if (insertError) return dbFailure(insertError);
+        own.add(option.id);
+        stock.push({ size_option_id: option.id, stock: size.stock, original: 0 });
       }
     }
 
@@ -120,7 +146,7 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
         care_fr: text(input.care_fr, "Care (French)", { max: 300 }),
         care_en: text(input.care_en, "Care (English)", { max: 300 }),
         category_id,
-        size_group_id,
+        size_group_id: sizes.length ? size_group_id : null,
         price,
         badge,
         audience,
@@ -144,20 +170,86 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
       }
     }
 
+    // Sizes she removed: the stock rows are gone, now the sizes themselves.
+    const kept = stock.map((v) => v.size_option_id);
+    if (size_group_id) {
+      const query = supabase.from("size_options").delete().eq("size_group_id", size_group_id);
+      const { error: tidyError } = kept.length ? await query.not("id", "in", `(${kept.join(",")})`) : await query;
+      if (tidyError) console.error("[admin] size cleanup failed", tidyError.message);
+      if (!kept.length) await supabase.from("size_groups").delete().eq("id", size_group_id);
+    }
+
     const { data: variants } = await supabase
       .from("product_variants")
       .select("size_option_id, stock")
       .eq("product_id", id);
+    const stockNow = new Map((variants ?? []).map((v) => [v.size_option_id, v.stock]));
 
     updateTag(CATALOGUE_TAG);
     return {
       ok: true,
       id,
-      stock: Object.fromEntries((variants ?? []).map((v) => [v.size_option_id, v.stock])),
+      sizes: sizes.map((size, i) => ({
+        optionId: kept[i],
+        labelFr: size.label.fr,
+        labelEn: size.label.en,
+        heightMin: size.heightMin,
+        heightMax: size.heightMax,
+        stock: stockNow.get(kept[i]) ?? size.stock,
+      })),
       imagePaths: images.map((i) => i.storage_path),
       cleanupFailed,
     };
   });
+}
+
+/**
+ * The sizes typed in the editor, checked and put in age order. Each needs an
+ * age (from, and optionally to) or a name it already had; height is optional.
+ */
+function readSizes(value: unknown) {
+  if (!Array.isArray(value)) throw new InvalidInput("Sizes: invalid list.");
+  if (value.length > MAX_SIZES) throw new InvalidInput(`At most ${MAX_SIZES} sizes per product.`);
+  const sizes = value.map((row: unknown, i) => {
+    const r = (row ?? {}) as Record<string, unknown>;
+    const n = i + 1;
+    const unit: AgeUnit = r.unit === "months" ? "months" : "years";
+    if (r.unit !== "years" && r.unit !== "months") throw new InvalidInput(`Size ${n}: choose years or months.`);
+    const limit = AGE_LIMITS[unit];
+    const from = int(r.ageFrom, `Size ${n}, age from`, { min: 0, max: limit, required: false });
+    const to = int(r.ageTo, `Size ${n}, age to`, { min: 0, max: limit, required: false });
+    const oldLabel = text(r.oldLabel, `Size ${n}`, { max: 40 });
+    let label: { fr: string; en: string };
+    if (from !== null) {
+      if (to !== null && to < from) throw new InvalidInput(`Size ${n}: the second age must be bigger than the first.`);
+      label = ageLabel(from, to, unit);
+    } else if (to === null && oldLabel) {
+      label = { fr: oldLabel, en: oldLabel };
+    } else {
+      throw new InvalidInput(`Size ${n}: enter the age.`);
+    }
+    const heightMin = int(r.heightMin, `Size ${n}, height`, { ...HEIGHT_LIMITS, required: false });
+    const heightMax = int(r.heightMax, `Size ${n}, height`, { ...HEIGHT_LIMITS, required: false });
+    if (heightMin !== null && heightMax !== null && heightMax < heightMin) {
+      throw new InvalidInput(`Size ${n}: the second height must be bigger than the first.`);
+    }
+    return {
+      optionId: uuidOrNull(r.optionId, "Size"),
+      label,
+      heightMin,
+      heightMax,
+      stock: int(r.stock, `Size ${n}, stock`, { min: 0, max: 9999 })!,
+      original: int(r.original, `Size ${n}, stock`, { min: 0, max: 9999 })!,
+    };
+  });
+  const labels = new Set(sizes.map((s) => s.label.fr));
+  if (labels.size !== sizes.length) throw new InvalidInput("The same size is entered twice.");
+  const optionIds = sizes.flatMap((s) => (s.optionId ? [s.optionId] : []));
+  if (new Set(optionIds).size !== optionIds.length) throw new InvalidInput("The same size is entered twice.");
+  return sizes
+    .map((s, i) => ({ s, i, key: ageSortKey(s.label) }))
+    .sort((a, b) => a.key - b.key || a.i - b.i)
+    .map(({ s }) => s);
 }
 
 /**
@@ -266,6 +358,9 @@ export async function deleteProduct(id: unknown): Promise<ActionResult> {
 
     const { error } = await supabase.from("products").delete().eq("id", productId);
     if (error) return dbFailure(error);
+    // Its own sizes (stock rows went with the product).
+    const { error: sizesError } = await supabase.from("size_groups").delete().eq("name_en", privateGroupName(productId));
+    if (sizesError) console.error("[admin] size cleanup failed", sizesError.message);
 
     // Includes uploads that were never saved to the product.
     const folder = `products/${productId}`;
