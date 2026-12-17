@@ -5,7 +5,7 @@ import { ProductCard, cardLabels, toCard } from "@/components/shop/ProductCard";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { tx } from "@/lib/catalogue";
 import { slugify } from "@/lib/slug";
-import { getCatalogue } from "@/lib/shop";
+import { AUDIENCES, getCatalogue } from "@/lib/shop";
 import { ShopBrowser, type BrowserProduct } from "./ShopBrowser";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,6 +21,7 @@ export default async function ShopPage() {
   const products: BrowserProduct[] = catalogue.products.map((p) => ({
     ...toCard(p),
     categoryId: p.categoryId,
+    audience: p.audience,
     sizeSlugs: p.sizes.filter((s) => s.stock > 0).map((s) => slugify(tx(s.label, locale), "")),
   }));
 
@@ -63,6 +64,7 @@ export default async function ShopPage() {
             locale={locale}
             products={products}
             categories={categories}
+            audiences={AUDIENCES.filter((a) => products.some((p) => p.audience === a || p.audience === "both"))}
             sizes={usedSizes}
             labels={labels}
             t={dict.shop}

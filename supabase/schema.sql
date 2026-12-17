@@ -148,14 +148,33 @@ create table if not exists public.products (
   care_fr        text,
   care_en        text,
   category_id    uuid references public.categories (id) on delete set null,
-  size_group_id  uuid not null references public.size_groups (id) on delete restrict,
-  price          integer not null check (price > 0 and price <= 10000000),
+  -- Size group and price may be filled in later; see products_ready_to_show.
+  size_group_id  uuid references public.size_groups (id) on delete restrict,
+  price          integer check (price > 0 and price <= 10000000),
   badge          text check (badge in ('new', 'bestseller')),
+  -- Who it is for: girls, boys or both. Optional; used by the shop filter.
+  audience       text check (audience in ('girls', 'boys', 'both')),
   -- New products start hidden, so the owner can finish them before they show.
   is_active      boolean not null default false,
   created_at     timestamptz not null default now(),
-  updated_at     timestamptz not null default now(),
-  check (coalesce(name_fr, '') <> '' or coalesce(name_en, '') <> '')
+  updated_at     timestamptz not null default now()
+);
+
+-- Updates for databases created before details became optional: a product
+-- can be saved with just a photo or a name and finished later. It can only be
+-- shown in the shop once it has a name, a price and a size group.
+alter table public.products alter column size_group_id drop not null;
+alter table public.products alter column price drop not null;
+alter table public.products add column if not exists audience text
+  check (audience in ('girls', 'boys', 'both'));
+alter table public.products drop constraint if exists products_check;
+alter table public.products drop constraint if exists products_ready_to_show;
+alter table public.products add constraint products_ready_to_show check (
+  not is_active or (
+    price is not null
+    and size_group_id is not null
+    and (coalesce(name_fr, '') <> '' or coalesce(name_en, '') <> '')
+  )
 );
 create index if not exists products_active_created on public.products (is_active, created_at desc);
 create index if not exists products_category on public.products (category_id);
@@ -539,7 +558,7 @@ $$;
 -- p = {
 --   id, slug (new products only; made unique here), name_fr, name_en,
 --   description_fr/en, fabric_fr/en, care_fr/en, category_id, size_group_id,
---   price, badge, is_active,
+--   price, badge, audience, is_active,     (size group, price, names optional)
 --   stock:  [{ size_option_id, stock, original }],  -- one per size in group
 --   images: [{ storage_path, width, height }]        -- in display order
 -- }
@@ -561,6 +580,7 @@ declare
   v_n       integer := 1;
   v_prefix  text;
   v_removed text[];
+  v_current text;
 begin
   if not public.is_admin() then
     raise exception 'not_admin';
@@ -569,8 +589,23 @@ begin
     raise exception 'missing_id';
   end if;
 
-  if exists (select 1 from public.products where id = v_id) then
+  select slug into v_current from public.products where id = v_id;
+  if found then
+    -- A product saved without a name got a placeholder address ("produit-3").
+    -- Give it a real one the first time it is named.
+    if v_current ~ '^produit(-[0-9]+)?$' and coalesce(p ->> 'slug', 'produit') <> 'produit' then
+      v_base := p ->> 'slug';
+      v_slug := v_base;
+      while exists (select 1 from public.products where slug = v_slug and id <> v_id) loop
+        v_n := v_n + 1;
+        v_slug := v_base || '-' || v_n;
+      end loop;
+    else
+      v_slug := v_current;
+    end if;
+
     update public.products set
+      slug           = v_slug,
       name_fr        = nullif(btrim(p ->> 'name_fr'), ''),
       name_en        = nullif(btrim(p ->> 'name_en'), ''),
       description_fr = nullif(btrim(p ->> 'description_fr'), ''),
@@ -580,9 +615,10 @@ begin
       care_fr        = nullif(btrim(p ->> 'care_fr'), ''),
       care_en        = nullif(btrim(p ->> 'care_en'), ''),
       category_id    = nullif(p ->> 'category_id', '')::uuid,
-      size_group_id  = (p ->> 'size_group_id')::uuid,
-      price          = (p ->> 'price')::integer,
+      size_group_id  = nullif(p ->> 'size_group_id', '')::uuid,
+      price          = nullif(p ->> 'price', '')::integer,
       badge          = nullif(p ->> 'badge', ''),
+      audience       = nullif(p ->> 'audience', ''),
       is_active      = coalesce((p ->> 'is_active')::boolean, false)
     where id = v_id;
   else
@@ -596,7 +632,7 @@ begin
     insert into public.products (
       id, slug, name_fr, name_en, description_fr, description_en,
       fabric_fr, fabric_en, care_fr, care_en,
-      category_id, size_group_id, price, badge, is_active
+      category_id, size_group_id, price, badge, audience, is_active
     ) values (
       v_id, v_slug,
       nullif(btrim(p ->> 'name_fr'), ''), nullif(btrim(p ->> 'name_en'), ''),
@@ -604,9 +640,10 @@ begin
       nullif(btrim(p ->> 'fabric_fr'), ''), nullif(btrim(p ->> 'fabric_en'), ''),
       nullif(btrim(p ->> 'care_fr'), ''), nullif(btrim(p ->> 'care_en'), ''),
       nullif(p ->> 'category_id', '')::uuid,
-      (p ->> 'size_group_id')::uuid,
-      (p ->> 'price')::integer,
+      nullif(p ->> 'size_group_id', '')::uuid,
+      nullif(p ->> 'price', '')::integer,
       nullif(p ->> 'badge', ''),
+      nullif(p ->> 'audience', ''),
       coalesce((p ->> 'is_active')::boolean, false)
     );
   end if;

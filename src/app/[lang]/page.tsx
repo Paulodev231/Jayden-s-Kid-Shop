@@ -8,7 +8,7 @@ import { WhatsAppButton } from "@/components/shop/WhatsAppButton";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { productImageUrl, tx } from "@/lib/catalogue";
 import { formatCameroonPhone, telHref } from "@/lib/phone";
-import { getCatalogue, getShopSettings } from "@/lib/shop";
+import { AUDIENCES, getCatalogue, getShopSettings } from "@/lib/shop";
 
 export default async function HomePage() {
   const locale = await getLocale();
@@ -16,6 +16,11 @@ export default async function HomePage() {
   const t = dict.home;
   const labels = cardLabels(dict);
   const latest = [...catalogue.products].sort((a, b) => Number(b.inStock) - Number(a.inStock)).slice(0, 8);
+
+  const forTiles = AUDIENCES.map((a) => {
+    const matches = catalogue.products.filter((p) => p.audience === a || p.audience === "both");
+    return { id: a, count: matches.length, cover: matches.find((p) => p.images[0])?.images[0]?.path };
+  }).filter((a) => a.count > 0);
 
   const tiles = catalogue.categories
     .map((c) => ({ ...c, cover: catalogue.products.find((p) => p.categoryId === c.id && p.images[0])?.images[0]?.path }))
@@ -77,6 +82,46 @@ export default async function HomePage() {
           />
         </div>
       </section>
+
+      {/* Girls / boys */}
+      {forTiles.length ? (
+        <section aria-labelledby="for-title" className="flex flex-col gap-6">
+          <SectionHeading id="for-title" eyebrow={t.audienceEyebrow} title={t.audienceTitle} />
+          <ul className="grid grid-cols-2 gap-3 sm:gap-5">
+            {forTiles.map((a) => (
+              <li key={a.id}>
+                <Link
+                  href={`/${locale}/shop?for=${a.id}`}
+                  className={`group relative block aspect-[4/5] overflow-hidden rounded-[30px] no-underline sm:aspect-[16/10] ${
+                    a.id === "girls"
+                      ? "bg-gradient-to-br from-pink-100 via-pink-50 to-white shadow-[0_24px_40px_-24px_rgb(224_31_110/0.55)]"
+                      : "bg-gradient-to-br from-blue-100 via-blue-50 to-white shadow-[0_24px_40px_-24px_rgb(0_120_190/0.55)]"
+                  }`}
+                >
+                  {a.cover ? (
+                    <Image
+                      src={productImageUrl(a.cover)}
+                      alt=""
+                      fill
+                      sizes="(min-width: 640px) 50vw, 50vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                    />
+                  ) : null}
+                  <span className="glass absolute inset-x-2.5 bottom-2.5 flex flex-col gap-0.5 rounded-[20px] px-4 py-3">
+                    <span className={`font-display text-2xl font-semibold ${a.id === "girls" ? "text-pink-600" : "text-blue-600"}`}>
+                      {a.id === "girls" ? t.girls : t.boys}
+                    </span>
+                    <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
+                      {t.audienceCta}
+                      <ArrowRightIcon className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Categories */}
       {tiles.length > 1 ? (

@@ -70,7 +70,7 @@ export async function quoteCart(items: unknown): Promise<{ ok: true; lines: Quot
     lines: cart.map((c) => {
       const v = byId.get(c.variantId);
       const p = v?.products;
-      if (!v || !p || !p.is_active) {
+      if (!v || !p || !p.is_active || p.price === null) {
         return {
           variantId: c.variantId,
           available: false,

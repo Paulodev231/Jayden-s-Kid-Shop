@@ -30,6 +30,8 @@ export type ShopProduct = {
   price: number;
   badge: "new" | "bestseller" | null;
   categoryId: string | null;
+  /** Who it is for; "both" appears under girls and boys. */
+  audience: Audience | null;
   sizeGroupId: string;
   createdAt: string;
   images: { path: string; width: number | null; height: number | null }[];
@@ -37,6 +39,9 @@ export type ShopProduct = {
   sizes: ShopSize[];
   inStock: boolean;
 };
+
+export type Audience = "girls" | "boys" | "both";
+export const AUDIENCES = ["girls", "boys"] as const;
 
 export type ShopCategory = { id: string; slug: string; name: Bilingual };
 
@@ -102,7 +107,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
     db
       .from("products")
       .select(
-        "id, slug, name_fr, name_en, description_fr, description_en, fabric_fr, fabric_en, care_fr, care_en, price, badge, category_id, size_group_id, created_at, product_images(storage_path, position, width, height), product_variants(id, stock, size_option_id)",
+        "id, slug, name_fr, name_en, description_fr, description_en, fabric_fr, fabric_en, care_fr, care_en, price, badge, audience, category_id, size_group_id, created_at, product_images(storage_path, position, width, height), product_variants(id, stock, size_option_id)",
       )
       .eq("is_active", true)
       .order("created_at", { ascending: false }),
@@ -138,7 +143,11 @@ export async function loadCatalogue(): Promise<Catalogue> {
   return {
     categories: categories.data.map((c) => ({ id: c.id, slug: c.slug, name: { fr: c.name_fr, en: c.name_en } })),
     sizeGroups,
-    products: products.data.map((p) => {
+    // A shown product always has a price and sizes (products_ready_to_show
+    // in schema.sql); the filter keeps the types honest.
+    products: products.data.flatMap((p) => {
+      if (p.price === null || p.size_group_id === null) return [];
+      const { price, size_group_id } = p;
       const sizes = p.product_variants
         .filter((v) => options.has(v.size_option_id))
         .map((v) => ({
@@ -150,24 +159,25 @@ export async function loadCatalogue(): Promise<Catalogue> {
         }))
         .sort((a, b) => a.position - b.position)
         .map((s) => ({ variantId: s.variantId, optionId: s.optionId, label: s.label, stock: s.stock }));
-      return {
+      return [{
         id: p.id,
         slug: p.slug,
         name: { fr: p.name_fr, en: p.name_en },
         description: { fr: p.description_fr, en: p.description_en },
         fabric: { fr: p.fabric_fr, en: p.fabric_en },
         care: { fr: p.care_fr, en: p.care_en },
-        price: p.price,
+        price,
         badge: p.badge === "new" || p.badge === "bestseller" ? p.badge : null,
         categoryId: p.category_id,
-        sizeGroupId: p.size_group_id,
+        audience: p.audience === "girls" || p.audience === "boys" || p.audience === "both" ? p.audience : null,
+        sizeGroupId: size_group_id,
         createdAt: p.created_at,
         images: [...p.product_images]
           .sort((a, b) => a.position - b.position)
           .map((i) => ({ path: i.storage_path, width: i.width, height: i.height })),
         sizes,
         inStock: sizes.some((s) => s.stock > 0),
-      };
+      }];
     }),
   };
 }

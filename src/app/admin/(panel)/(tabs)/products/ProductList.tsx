@@ -12,9 +12,12 @@ import { useSafeAction } from "@/lib/use-safe-action";
 type Row = {
   id: string;
   name: string;
-  price: number;
+  price: number | null;
   isActive: boolean;
   category: string | null;
+  audience: string | null;
+  /** What it still needs before it can be shown: photo, name, price, sizes. */
+  missing: string[];
   image: string | null;
   photos: number;
   stock: number;
@@ -38,12 +41,14 @@ export function ProductList({ products }: { products: Row[] }) {
 
   const q = query.trim().toLowerCase();
   const shown = q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products;
+  const unfinished = products.filter((p) => p.missing.length).length;
   const live = products.filter((p) => p.isActive).length;
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[15px] text-ink-muted">
         {live} of {products.length} shown in the shop
+        {unfinished ? ` · ${unfinished} to finish` : ""}
       </p>
       {products.length > 8 ? (
         <input
@@ -68,12 +73,17 @@ export function ProductList({ products }: { products: Row[] }) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-extrabold">{p.name}</p>
-                <p className="text-[15px] font-bold tabular-nums">{formatFCFA(p.price)}</p>
-                <p className={`truncate text-sm ${p.stock === 0 ? "font-bold text-pink-700" : "text-ink-muted"}`}>
-                  {p.stock === 0 ? "Sold out" : `${p.stock} in stock`}
-                  {p.category ? ` · ${p.category}` : ""}
-                </p>
+                <p className={`truncate font-extrabold ${p.name ? "" : "text-ink-muted"}`}>{p.name || "No name yet"}</p>
+                <p className="text-[15px] font-bold tabular-nums">{p.price ? formatFCFA(p.price) : "No price yet"}</p>
+                {p.missing.length ? (
+                  <p className="truncate text-sm font-bold text-pink-700">To finish: {p.missing.join(", ")}</p>
+                ) : (
+                  <p className={`truncate text-sm ${p.stock === 0 ? "font-bold text-pink-700" : "text-ink-muted"}`}>
+                    {p.stock === 0 ? "Sold out" : `${p.stock} in stock`}
+                    {p.audience ? ` · ${p.audience}` : ""}
+                    {p.category ? ` · ${p.category}` : ""}
+                  </p>
+                )}
               </div>
               <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
@@ -83,7 +93,7 @@ export function ProductList({ products }: { products: Row[] }) {
               <Toggle
                 label={p.isActive ? "Shown in the shop" : "Hidden from the shop"}
                 checked={p.isActive}
-                disabled={toggle.pending}
+                disabled={toggle.pending || (!p.isActive && p.missing.length > 0)}
                 onChange={async (next) => {
                   setError(null);
                   const result = await toggle.run(p.id, next);

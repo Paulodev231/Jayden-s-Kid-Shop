@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { deleteProduct, saveProduct } from "@/app/admin/product-actions";
 import { Field } from "@/components/admin/Field";
@@ -10,6 +10,7 @@ import { SaveBar } from "@/components/admin/SaveBar";
 import { Button, ErrorNote, NETWORK_ERROR, Select, Sheet, Stepper, TextArea, Toggle } from "@/components/admin/ui";
 import { type StoredPhoto, savablePhotos, usePhotos } from "@/components/admin/usePhotos";
 import { PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
+import { formatFCFA } from "@/lib/money";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { useSafeAction } from "@/lib/use-safe-action";
 
@@ -30,9 +31,10 @@ export type EditorProduct = {
   care_fr: string | null;
   care_en: string | null;
   category_id: string | null;
-  size_group_id: string;
-  price: number;
+  size_group_id: string | null;
+  price: number | null;
   badge: string | null;
+  audience: string | null;
   is_active: boolean;
   stock: Record<string, number>;
   images: StoredPhoto[];
@@ -45,6 +47,7 @@ type Form = {
   category_id: string;
   size_group_id: string;
   badge: string;
+  audience: string;
   is_active: boolean;
   description_fr: string;
   description_en: string;
@@ -58,7 +61,7 @@ type Form = {
 type TextKey = Exclude<keyof Form, "is_active" | "stock">;
 
 type Draft = {
-  v: 1;
+  v: 2;
   id: string;
   at: number;
   form: Form;
@@ -71,10 +74,12 @@ function toForm(product: EditorProduct | null, options: EditorOptions): Form {
   return {
     name_fr: product?.name_fr ?? "",
     name_en: product?.name_en ?? "",
-    price: product ? String(product.price) : "",
+    price: product?.price ? String(product.price) : "",
     category_id: product?.category_id ?? "",
-    size_group_id: product?.size_group_id ?? options.sizeGroups[0]?.id ?? "",
+    // A new product starts in the only size group, if there is just one.
+    size_group_id: product ? (product.size_group_id ?? "") : options.sizeGroups.length === 1 ? options.sizeGroups[0].id : "",
     badge: product?.badge ?? "",
+    audience: product?.audience ?? "",
     is_active: product?.is_active ?? false,
     description_fr: product?.description_fr ?? "",
     description_en: product?.description_en ?? "",
@@ -92,7 +97,7 @@ function readDraft(key: string): Draft | null {
   try {
     const raw = localStorage.getItem(key);
     const draft = raw ? (JSON.parse(raw) as Draft) : null;
-    return draft?.v === 1 ? draft : null;
+    return draft?.v === 2 ? draft : null;
   } catch {
     return null;
   }
@@ -152,7 +157,7 @@ export function ProductEditor({
       try {
         if (!dirty) return localStorage.removeItem(key);
         const draft: Draft = {
-          v: 1,
+          v: 2,
           id,
           at: Date.now(),
           form,
@@ -220,7 +225,7 @@ export function ProductEditor({
 
     localStorage.removeItem(key);
     if (isNew) {
-      router.replace(`/admin/products/${result.id}`);
+      router.replace(`/admin/products/${result.id}?created=1`);
       return;
     }
     const nextForm = { ...form, stock: { ...form.stock, ...result.stock } };
@@ -246,9 +251,20 @@ export function ProductEditor({
     router.replace("/admin/products");
   }
 
+  const displayName = form.name_fr.trim() || form.name_en.trim();
+  const ready = photosToSave.length > 0 && !!displayName && !!form.price && !!form.size_group_id;
+  const readiness = [
+    { label: "A photo", done: photosToSave.length > 0 },
+    { label: "A name", done: !!displayName },
+    { label: "A price", done: !!form.price },
+    { label: "Sizes", done: !!form.size_group_id },
+  ];
+  const moreFilled = [form.description_fr, form.fabric_fr, form.care_fr, form.badge, form.name_en, form.description_en, form.fabric_en, form.care_en].some(Boolean);
+  const justCreated = useSearchParams().get("created") === "1" && !dirty;
+
   const stockTotal = (group?.options ?? []).reduce((sum, o) => sum + (form.stock[o.id] ?? 0), 0);
   const droppedStock =
-    !isNew && product && product.size_group_id !== form.size_group_id
+    !isNew && product && product.size_group_id && product.size_group_id !== form.size_group_id
       ? Object.values(product.stock).reduce((a, b) => a + b, 0)
       : 0;
 
@@ -274,7 +290,21 @@ export function ProductEditor({
         </div>
       ) : null}
 
-      <Section title="Photos" text="The first photo is the one shown in the shop list.">
+      <Identity
+        photo={photos.photos[0]?.preview ?? null}
+        name={displayName}
+        price={form.price ? formatFCFA(Number(form.price)) : null}
+        isNew={isNew}
+        shown={saved.is_active}
+      />
+
+      {justCreated ? (
+        <p role="status" className="rounded-[20px] bg-blue-50 px-4 py-3 text-[15px] font-bold text-blue-700 ring-1 ring-blue-200">
+          Saved. You can come back to it any time from Products to add more.
+        </p>
+      ) : null}
+
+      <Section step={1} title="Photos" text="The first photo is the one customers see first.">
         <PhotoList
           photos={photos.photos}
           onAdd={(files) => {
@@ -288,11 +318,35 @@ export function ProductEditor({
         />
       </Section>
 
-      <Section title="Details">
-        <Field id="name-fr" label="Name in French" placeholder="Robe à fleurs" {...text("name_fr")} />
-        <Field id="name-en" label="Name in English" placeholder="Flower dress" {...text("name_en")} />
+      <Section
+        step={2}
+        title="Name and price"
+        text={isNew ? "A photo or a name is enough to save. Everything else can be added later." : undefined}
+      >
+        <Field id="name-fr" label="Name" placeholder="Robe à fleurs" {...text("name_fr")} />
         <MoneyField id="price" label="Price" value={form.price} onChange={(digits) => set("price", digits)} />
-        <Select id="category" label="Category" {...text("category_id")}>
+      </Section>
+
+      <Section step={3} title="Girls or boys" text="Customers can filter the shop by girls or boys.">
+        <div role="group" aria-label="Who it is for" className="grid grid-cols-2 gap-2">
+          {AUDIENCE_CHOICES.map((a) => {
+            const active = form.audience === a.value;
+            return (
+              <button
+                key={a.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => set("audience", a.value)}
+                className={`min-h-13 rounded-2xl px-3 text-base font-extrabold ring-1 transition-colors ${
+                  active ? a.active : "bg-white text-ink ring-line"
+                }`}
+              >
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+        <Select id="category" label="Category (optional)" {...text("category_id")}>
           <option value="">No category</option>
           {options.categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -300,16 +354,16 @@ export function ProductEditor({
             </option>
           ))}
         </Select>
-        <Select id="badge" label="Label on the photo" {...text("badge")}>
-          <option value="">None</option>
-          <option value="new">New</option>
-          <option value="bestseller">Bestseller</option>
-        </Select>
       </Section>
 
       <Section
+        step={4}
         title="Sizes and stock"
-        text={group ? `${stockTotal} in stock in total. Sizes with 0 show as sold out.` : undefined}
+        text={
+          group
+            ? `${stockTotal} in stock in total. Sizes with 0 show as sold out.`
+            : "Can be added later. Needed before it can be shown in the shop."
+        }
       >
         {options.sizeGroups.length ? (
           <>
@@ -323,6 +377,7 @@ export function ProductEditor({
               }
               {...text("size_group_id")}
             >
+              <option value="">Not chosen yet</option>
               {options.sizeGroups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
@@ -342,34 +397,79 @@ export function ProductEditor({
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : group ? (
               <p className="text-[15px] text-ink-muted">This size group has no sizes yet. Add them in Sizes.</p>
-            )}
+            ) : null}
           </>
         ) : (
           <p className="text-[15px] text-ink-muted">Add a size group in Sizes first.</p>
         )}
       </Section>
 
-      <Section title="Description" text="Optional, but it helps customers decide. Fill in both languages if you can.">
-        <TextArea id="desc-fr" label="Description in French" rows={4} {...text("description_fr")} />
-        <TextArea id="desc-en" label="Description in English" rows={4} {...text("description_en")} />
-        <Field id="fabric-fr" label="Fabric in French" placeholder="100 % coton" {...text("fabric_fr")} />
-        <Field id="fabric-en" label="Fabric in English" placeholder="100% cotton" {...text("fabric_en")} />
-        <Field id="care-fr" label="Care in French" placeholder="Lavage à 30 °C" {...text("care_fr")} />
-        <Field id="care-en" label="Care in English" placeholder="Wash at 30 °C" {...text("care_en")} />
-      </Section>
+      <details
+        className="group rounded-[24px] bg-white shadow-soft ring-1 ring-line"
+        open={moreFilled || undefined}
+      >
+        <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-lg font-extrabold tracking-tight">More details</span>
+            <span className="block text-sm text-ink-muted">Optional: description, fabric, care, English text, label</span>
+          </span>
+          <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div className="flex flex-col gap-4 px-5 pb-5">
+          <TextArea id="desc-fr" label="Description" rows={4} {...text("description_fr")} />
+          <Field id="fabric-fr" label="Fabric" placeholder="100 % coton" {...text("fabric_fr")} />
+          <Field id="care-fr" label="Care" placeholder="Lavage à 30 °C" {...text("care_fr")} />
+          <Select id="badge" label="Label on the photo" {...text("badge")}>
+            <option value="">None</option>
+            <option value="new">New</option>
+            <option value="bestseller">Bestseller</option>
+          </Select>
+          <div className="mt-2 border-t border-line pt-4">
+            <p className="font-extrabold">In English</p>
+            <p className="text-sm text-ink-muted">For customers who switch the shop to English. Left empty, they see the text above.</p>
+          </div>
+          <Field id="name-en" label="Name in English" placeholder="Flower dress" {...text("name_en")} />
+          <TextArea id="desc-en" label="Description in English" rows={4} {...text("description_en")} />
+          <Field id="fabric-en" label="Fabric in English" placeholder="100% cotton" {...text("fabric_en")} />
+          <Field id="care-en" label="Care in English" placeholder="Wash at 30 °C" {...text("care_en")} />
+        </div>
+      </details>
 
       <Section title="In the shop">
+        <ul className="flex flex-col gap-1.5">
+          {readiness.map((item) => (
+            <li key={item.label} className="flex items-center gap-2.5 text-[15px]">
+              <span
+                aria-hidden="true"
+                className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-black ${
+                  item.done ? "bg-blue-600 text-white" : "bg-pink-50 text-pink-700 ring-1 ring-pink-200"
+                }`}
+              >
+                {item.done ? "✓" : "!"}
+              </span>
+              <span className={item.done ? "" : "font-bold"}>
+                {item.label}
+                <span className="sr-only">{item.done ? ": done" : ": missing"}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
         <Toggle
           label={form.is_active ? "Shown in the shop" : "Hidden from the shop"}
           checked={form.is_active}
+          disabled={!ready && !form.is_active}
           onChange={(next) => set("is_active", next)}
         />
         <p className="-mt-2 text-sm text-ink-muted">
           {form.is_active
             ? "Customers can see and order it."
-            : "Only you can see it. Switch it on when the photos and stock are ready."}
+            : ready
+              ? "Only you can see it. Switch it on when you're ready."
+              : "Only you can see it. Add what's missing above to show it."}
         </p>
       </Section>
 
@@ -418,11 +518,81 @@ export function ProductEditor({
   );
 }
 
-function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
+const AUDIENCE_CHOICES = [
+  { value: "girls", label: "Girls", active: "bg-pink-600 text-white ring-pink-600" },
+  { value: "boys", label: "Boys", active: "bg-blue-600 text-white ring-blue-600" },
+  { value: "both", label: "Both", active: "bg-ink text-white ring-ink" },
+  { value: "", label: "Not set", active: "bg-ink/10 text-ink ring-ink/20" },
+] as const;
+
+/**
+ * Which product is open, always in view: photo, name, price and whether
+ * customers can see it. Stays at the top while she scrolls.
+ */
+function Identity({
+  photo,
+  name,
+  price,
+  isNew,
+  shown,
+}: {
+  photo: string | null;
+  name: string;
+  price: string | null;
+  isNew: boolean;
+  shown: boolean;
+}) {
+  return (
+    <div className="sticky top-2 z-10 flex items-center gap-3 rounded-[22px] bg-white/90 p-2.5 shadow-soft ring-1 ring-line backdrop-blur">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-pink-50">
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local preview URLs (blob:) as well as stored photos
+          <img src={photo} alt="" className="size-full object-cover" />
+        ) : (
+          <span className="grid size-full place-items-center px-1 text-center text-xs font-bold text-pink-700">No photo</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-lg font-extrabold" data-testid="editing-name">
+          {name || (isNew ? "New product" : "No name yet")}
+        </p>
+        <p className="truncate text-[15px] font-bold tabular-nums text-ink-muted">{price ?? "No price yet"}</p>
+      </div>
+      {!isNew ? (
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${
+            shown ? "bg-blue-600 text-white" : "bg-ink/10 text-ink"
+          }`}
+        >
+          {shown ? "In shop" : "Hidden"}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Section({
+  step,
+  title,
+  text,
+  children,
+}: {
+  step?: number;
+  title: string;
+  text?: string;
+  children: ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-4 rounded-[24px] bg-white p-5 shadow-soft ring-1 ring-line">
       <div>
-        <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
+          {step ? (
+            <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-pink-600 text-sm text-white">
+              {step}
+            </span>
+          ) : null}
+          {title}
+        </h2>
         {text ? <p className="mt-0.5 text-sm text-ink-muted">{text}</p> : null}
       </div>
       {children}

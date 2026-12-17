@@ -132,6 +132,25 @@ select public.save_product('{"id":"30000000-0000-0000-0000-0000000000a1","name_f
 \echo '--- T22 size from a different group (expect size_option_not_in_product_size_group)'
 select public.save_product('{"id":"30000000-0000-0000-0000-0000000000a1","name_fr":"x","size_group_id":"10000000-0000-0000-0000-000000000001","price":1000,
   "stock":[{"size_option_id":"20000000-0000-0000-0000-000000000099","stock":1}]}');
+\echo '--- T22b quick add: photo only, no name/price/sizes, hidden (expect slug produit, price null)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000b1","slug":"produit",
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000b1/q.webp"}]}') ->> 'slug' as quick_slug;
+select price is null as price_null, size_group_id is null as group_null, is_active from products where id='30000000-0000-0000-0000-0000000000b1';
+\echo '--- T22c show it before it has a price (expect products_ready_to_show violation)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000b1","slug":"produit","is_active":true,
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000b1/q.webp"}]}');
+\echo '--- T22d name it later: slug becomes robe-jaune, audience girls (expect robe-jaune | girls)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000b1","slug":"robe-jaune","name_fr":"Robe jaune","price":9000,
+  "size_group_id":"10000000-0000-0000-0000-000000000001","audience":"girls","is_active":true,
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000b1/q.webp"}]}') ->> 'slug' as named_slug;
+select slug, audience, price, is_active from products where id='30000000-0000-0000-0000-0000000000b1';
+\echo '--- T22e renaming a named product keeps its address (expect robe-jaune)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000b1","slug":"robe-verte","name_fr":"Robe verte","price":9000,
+  "size_group_id":"10000000-0000-0000-0000-000000000001","is_active":true,
+  "images":[{"storage_path":"products/30000000-0000-0000-0000-0000000000b1/q.webp"}]}') ->> 'slug' as kept_slug;
+\echo '--- T22f bad audience (expect check violation)'
+select public.save_product('{"id":"30000000-0000-0000-0000-0000000000b1","name_fr":"x","audience":"adults"}');
+update products set is_active=false where id='30000000-0000-0000-0000-0000000000b1';
 \echo '--- T23 set_positions: reverse size options (expect 10-11 ans first)'
 select public.set_positions('size_options', array['20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000003']::uuid[]);
 select label_fr, position from size_options where size_group_id='10000000-0000-0000-0000-000000000001' order by position;

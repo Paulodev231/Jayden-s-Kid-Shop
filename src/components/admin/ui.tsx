@@ -105,7 +105,7 @@ export function Toggle({
   hideLabel?: boolean;
 }) {
   return (
-    <label className="inline-flex min-h-11 cursor-pointer items-center gap-3">
+    <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 has-disabled:cursor-not-allowed">
       <input
         type="checkbox"
         role="switch"

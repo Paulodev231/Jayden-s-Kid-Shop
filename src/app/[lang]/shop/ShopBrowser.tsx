@@ -6,8 +6,9 @@ import { ProductCard, type CardLabels, type CardProduct } from "@/components/sho
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/format";
+import type { Audience } from "@/lib/shop";
 
-export type BrowserProduct = CardProduct & { categoryId: string | null; sizeSlugs: string[] };
+export type BrowserProduct = CardProduct & { categoryId: string | null; audience: Audience | null; sizeSlugs: string[] };
 
 type Sort = "new" | "price-asc" | "price-desc";
 
@@ -15,6 +16,7 @@ export function ShopBrowser({
   locale,
   products,
   categories,
+  audiences,
   sizes,
   labels,
   t,
@@ -22,6 +24,8 @@ export function ShopBrowser({
   locale: Locale;
   products: BrowserProduct[];
   categories: { id: string; slug: string; name: string }[];
+  /** Girls / boys, only those with products. */
+  audiences: ("girls" | "boys")[];
   sizes: { slug: string; label: string }[];
   labels: CardLabels;
   t: Dictionary["shop"];
@@ -35,17 +39,22 @@ export function ShopBrowser({
   const sortParam = params.get("sort");
   const sort: Sort = sortParam === "price-asc" || sortParam === "price-desc" ? sortParam : "new";
   const category = categories.find((c) => c.slug === categorySlug);
+  const forParam = params.get("for");
+  const audience = audiences.find((a) => a === forParam) ?? null;
 
   const shown = useMemo(() => {
     const list = products.filter(
-      (p) => (!category || p.categoryId === category.id) && (!size || p.sizeSlugs.includes(size)),
+      (p) =>
+        (!audience || p.audience === audience || p.audience === "both") &&
+        (!category || p.categoryId === category.id) &&
+        (!size || p.sizeSlugs.includes(size)),
     );
     if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
     // "new": catalogue order (newest first), sold out items last.
     if (sort === "new") list.sort((a, b) => Number(b.inStock) - Number(a.inStock));
     return list;
-  }, [products, category, size, sort]);
+  }, [products, audience, category, size, sort]);
 
   function set(key: string, value: string) {
     const next = new URLSearchParams(params.toString());
@@ -63,6 +72,32 @@ export function ShopBrowser({
   return (
     <div className="flex flex-col gap-5">
       <div className="glass flex flex-col gap-3 rounded-[28px] p-3 sm:p-4">
+        {audiences.length ? (
+          <div role="group" aria-label={t.audience} className="grid grid-cols-3 gap-1 rounded-full bg-ink/5 p-1">
+            {[null, ...audiences].map((a) => {
+              const active = audience === a;
+              return (
+                <button
+                  key={a ?? "all"}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => set("for", a ?? "")}
+                  className={`min-h-11 rounded-full px-3 text-[15px] font-extrabold transition-colors ${
+                    active
+                      ? a === "boys"
+                        ? "bg-blue-600 text-white shadow-blue"
+                        : a === "girls"
+                          ? "btn-primary"
+                          : "btn-dark"
+                      : "text-ink hover:bg-white/70"
+                  }`}
+                >
+                  {a === "girls" ? t.girls : a === "boys" ? t.boys : t.everyone}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
         {categories.length > 1 ? (
           <div role="group" aria-label={t.categories} className="-m-1.5 flex gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] sm:flex-wrap">
             <button type="button" aria-pressed={!category} className={chip(!category)} onClick={() => set("c", "")}>

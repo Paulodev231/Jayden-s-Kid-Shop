@@ -11,6 +11,7 @@ import { InvalidInput, bool, int, text, uuid, uuidOrNull } from "@/lib/validate"
 const MAX_PHOTOS = 12;
 const IMAGE_PATH = /^products\/[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(webp|jpg)$/;
 const BADGES = ["", "new", "bestseller"] as const;
+const AUDIENCES = ["", "girls", "boys", "both"] as const;
 
 export type SaveProductResult =
   | ActionFailure
@@ -26,6 +27,9 @@ export type SaveProductResult =
  * Creates or updates a product with its stock per size and its photos, in
  * one database transaction (save_product in schema.sql). Everything from the
  * browser is checked again here.
+ *
+ * Only a photo or a name is needed to save: the rest can be added later. A
+ * product needs a name, a price, sizes and a photo before it can be shown.
  */
 export async function saveProduct(input: Record<string, unknown>): Promise<SaveProductResult> {
   return guarded(async () => {
@@ -34,15 +38,15 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
     const id = uuid(input.id, "Product");
     const name_fr = text(input.name_fr, "Name (French)", { max: 120 });
     const name_en = text(input.name_en, "Name (English)", { max: 120 });
-    if (!name_fr && !name_en) throw new InvalidInput("Give the product a name.");
 
-    const price = int(input.price, "Price", { min: 1, max: 10_000_000 })!;
+    const price = int(input.price, "Price", { min: 1, max: 10_000_000, required: false });
     const category_id = uuidOrNull(input.category_id, "Category");
     const size_group_id = uuidOrNull(input.size_group_id, "Size group");
-    if (!size_group_id) throw new InvalidInput("Choose which sizes this product comes in.");
 
     const badge = typeof input.badge === "string" ? input.badge : "";
     if (!(BADGES as readonly string[]).includes(badge)) throw new InvalidInput("Badge: invalid value.");
+    const audience = typeof input.audience === "string" ? input.audience : "";
+    if (!(AUDIENCES as readonly string[]).includes(audience)) throw new InvalidInput("Girls or boys: invalid value.");
 
     if (!Array.isArray(input.stock) || input.stock.length > 60) throw new InvalidInput("Stock: invalid list.");
     const stock = input.stock.map((row: unknown) => {
@@ -70,22 +74,37 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
       };
     });
 
+    if (!name_fr && !name_en && images.length === 0) {
+      throw new InvalidInput("Add a photo or a name first.");
+    }
+    if (!size_group_id && stock.length) throw new InvalidInput("Choose the size group for this stock.");
+
     const is_active = bool(input.is_active);
-    if (is_active && images.length === 0) {
-      throw new InvalidInput("Add at least one photo before showing this product in the shop.");
+    if (is_active) {
+      const missing = [
+        images.length ? null : "a photo",
+        name_fr || name_en ? null : "a name",
+        price ? null : "a price",
+        size_group_id ? null : "sizes",
+      ].filter(Boolean);
+      if (missing.length) {
+        throw new InvalidInput(`To show it in the shop, add ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.`);
+      }
     }
 
     const supabase = await getServerSupabase();
 
     // The sizes must be exactly the ones in the chosen group.
-    const { data: options, error: optionsError } = await supabase
-      .from("size_options")
-      .select("id")
-      .eq("size_group_id", size_group_id);
-    if (optionsError) return dbFailure(optionsError);
-    const allowed = new Set(options.map((o) => o.id));
-    if (stock.some((s) => !allowed.has(s.size_option_id))) {
-      throw new InvalidInput("The sizes changed while you were editing. Reload the page and check the stock.");
+    if (size_group_id) {
+      const { data: options, error: optionsError } = await supabase
+        .from("size_options")
+        .select("id")
+        .eq("size_group_id", size_group_id);
+      if (optionsError) return dbFailure(optionsError);
+      const allowed = new Set(options.map((o) => o.id));
+      if (stock.some((s) => !allowed.has(s.size_option_id))) {
+        throw new InvalidInput("The sizes changed while you were editing. Reload the page and check the stock.");
+      }
     }
 
     const { data, error } = await supabase.rpc("save_product", {
@@ -104,6 +123,7 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
         size_group_id,
         price,
         badge,
+        audience,
         is_active,
         stock,
         images,
@@ -152,6 +172,14 @@ export async function setProductActive(id: unknown, active: unknown): Promise<Ac
         .select("*", { count: "exact", head: true })
         .eq("product_id", productId);
       if (!count) throw new InvalidInput("Add at least one photo before showing this product in the shop.");
+      const { data: product } = await supabase
+        .from("products")
+        .select("name_fr, name_en, price, size_group_id")
+        .eq("id", productId)
+        .maybeSingle();
+      if (product && (!product.price || !product.size_group_id || !(product.name_fr || product.name_en))) {
+        throw new InvalidInput("Open it and add the name, price and sizes first.");
+      }
     }
     const { error } = await supabase.from("products").update({ is_active: bool(active) }).eq("id", productId);
     if (error) return dbFailure(error);

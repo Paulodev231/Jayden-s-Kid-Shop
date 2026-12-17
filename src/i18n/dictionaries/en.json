@@ -77,7 +77,12 @@
     "howEyebrow": "Simple and quick",
     "contactEyebrow": "We're here to help",
     "waTitle": "A question? Message us on WhatsApp.",
-    "waText": "Size, availability, delivery: send us a message and we'll reply."
+    "waText": "Size, availability, delivery: send us a message and we'll reply.",
+    "audienceEyebrow": "Who is it for?",
+    "audienceTitle": "Girls and boys",
+    "girls": "Girls",
+    "boys": "Boys",
+    "audienceCta": "See all"
   },
   "shop": {
     "title": "Shop",
@@ -95,7 +100,11 @@
     "reset": "Clear filters",
     "empty": "The first items are coming very soon.",
     "eyebrow": "The whole collection",
-    "intro": "Filter by category or size, then pick the exact size on the item's page."
+    "intro": "Filter by girls or boys, category or size, then pick the exact size on the product page.",
+    "audience": "For",
+    "girls": "Girls",
+    "boys": "Boys",
+    "everyone": "Everyone"
   },
   "product": {
     "size": "Size",

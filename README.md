@@ -11,9 +11,10 @@ products, photos, sizes, the Mobile Money number and the WhatsApp number (step 1
 and the open questions in **Before opening** below.
 
 > **Already set up before?** This update **needs a database change**: run
-> `supabase/schema.sql` again (step 3, it is safe to re-run). It adds the
-> WhatsApp number setting and makes delivery zones optional. The code is
-> already on `main`, so Vercel rebuilds by itself.
+> `supabase/schema.sql` again (step 3, it is safe to re-run). It lets you save
+> a product with just a photo and finish it later, adds **Girls / Boys** to
+> products, and (from the last update) the WhatsApp number and optional
+> delivery zones. The code is already on `main`, so Vercel rebuilds by itself.
 
 ---
 
@@ -258,13 +259,24 @@ straight to it. In this order:
    waist in cm: they become the size guide customers check before paying.
    Use the ↑ ↓ arrows to fix the order.
 4. **More → Categories** (optional). For example *Robes*, *Ensembles*.
-5. **Products → Add.** Tap **Add photos** and pick several at once. Each photo
-   is made smaller on the phone (so it uploads fast on mobile data) and
-   uploads with its own progress bar. If one fails, tap **Retry** on that
-   photo only. Then fill in the name, price and stock per size and tap
-   **Create**.
-   New products are **hidden** until you switch on **Shown in the shop**
-   (it needs at least one photo).
+5. **Products → Add.** Tap **Add photos** and pick the photos of **one**
+   garment (front, back, details). Each photo is made smaller on the phone
+   (so it uploads fast on mobile data) and uploads with its own progress
+   bar. If one fails, tap **Retry** on that photo only. Then tap **Create**.
+   That's enough: a photo or a name is all it needs to be saved.
+   - The card at the top always shows **which product you are editing**
+     (its photo, name and price) and stays there while you scroll.
+   - The steps are numbered: **1 Photos, 2 Name and price, 3 Girls or boys,
+     4 Sizes and stock**. Description, fabric, care and the English text are
+     under **More details**, all optional.
+   - Come back any time from **Products** to finish it. Unfinished products
+     say what they still need in pink (*To finish: name, price*).
+   - New products are **hidden**. The **In the shop** box lists what's needed
+     before one can be shown (a photo, a name, a price and sizes); the switch
+     turns on once all four are ticked.
+   - **Girls / Boys / Both**: customers can filter the shop by girls or boys,
+     and the home page shows a Girls tile and a Boys tile. *Both* appears in
+     both.
 
 ✅ **It worked if** every item in the **Shop setup** checklist has a tick.
 

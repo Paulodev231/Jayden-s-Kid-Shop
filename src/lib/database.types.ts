@@ -331,6 +331,7 @@ export type Database = {
       };
       products: {
         Row: {
+          audience: string | null;
           badge: string | null;
           care_en: string | null;
           care_fr: string | null;
@@ -344,13 +345,14 @@ export type Database = {
           is_active: boolean;
           name_en: string | null;
           name_fr: string | null;
-          price: number;
-          size_group_id: string;
+          price: number | null;
+          size_group_id: string | null;
           slug: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
+          audience?: string | null;
           badge?: string | null;
           care_en?: string | null;
           care_fr?: string | null;
@@ -364,12 +366,13 @@ export type Database = {
           is_active?: boolean;
           name_en?: string | null;
           name_fr?: string | null;
-          price: number;
-          size_group_id: string;
+          price?: number | null;
+          size_group_id?: string | null;
           slug: string;
           updated_at?: string;
         };
         Update: {
+          audience?: string | null;
           badge?: string | null;
           care_en?: string | null;
           care_fr?: string | null;
@@ -383,8 +386,8 @@ export type Database = {
           is_active?: boolean;
           name_en?: string | null;
           name_fr?: string | null;
-          price?: number;
-          size_group_id?: string;
+          price?: number | null;
+          size_group_id?: string | null;
           slug?: string;
           updated_at?: string;
         };

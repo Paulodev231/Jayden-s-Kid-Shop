@@ -77,7 +77,12 @@
     "howEyebrow": "Simple et rapide",
     "contactEyebrow": "On vous répond",
     "waTitle": "Une question ? Écrivez-nous sur WhatsApp.",
-    "waText": "Taille, disponibilité, livraison : envoyez-nous un message, nous vous répondons."
+    "waText": "Taille, disponibilité, livraison : envoyez-nous un message, nous vous répondons.",
+    "audienceEyebrow": "Pour qui ?",
+    "audienceTitle": "Filles et garçons",
+    "girls": "Filles",
+    "boys": "Garçons",
+    "audienceCta": "Voir tout"
   },
   "shop": {
     "title": "Boutique",
@@ -95,7 +100,11 @@
     "reset": "Effacer les filtres",
     "empty": "Les premiers articles arrivent très bientôt.",
     "eyebrow": "Toute la collection",
-    "intro": "Filtrez par catégorie ou par taille, puis choisissez la taille exacte sur la fiche article."
+    "intro": "Filtrez par filles ou garçons, par catégorie ou par taille, puis choisissez la taille exacte sur la fiche article.",
+    "audience": "Pour",
+    "girls": "Filles",
+    "boys": "Garçons",
+    "everyone": "Tous"
   },
   "product": {
     "size": "Taille",
