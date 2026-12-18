@@ -127,7 +127,10 @@
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
     "askWhatsapp": "A question? Message us",
-    "waAbout": "Hello, I have a question about this item: {name} ({url})"
+    "waAbout": "Hello, I have a question about this item: {name} ({url})",
+    "color": "Colour",
+    "chooseColor": "Choose a colour",
+    "pickColorFirst": "Choose a colour first."
   },
   "sizeGuide": {
     "title": "Size guide",
@@ -157,7 +160,8 @@
     "reduced": "Only {n} left: quantity adjusted.",
     "updating": "Updating…",
     "sizeLabel": "Size {size}",
-    "eyebrow": "Your selection"
+    "eyebrow": "Your selection",
+    "colorLabel": "Colour {color}"
   },
   "checkout": {
     "title": "Checkout",
@@ -196,7 +200,8 @@
     "emptyCart": "Your cart is empty.",
     "deliveryLater": "Agreed by phone",
     "deliveryAgreed": "No delivery fee to pay now: we'll call or WhatsApp you to agree the delivery price and time.",
-    "eyebrow": "Last step"
+    "eyebrow": "Last step",
+    "errColor": "A colour you chose is no longer available. Your cart has been updated."
   },
   "order": {
     "title": "Order {n}",
@@ -245,7 +250,8 @@
     "notFound": "Order not found. Check the link you received, or call us.",
     "waAbout": "Hello, I have a question about my order {ref}.",
     "deliveryAgreed": "Agreed by phone or WhatsApp",
-    "amountNote": "This amount covers the items. We'll contact you about delivery."
+    "amountNote": "This amount covers the items. We'll contact you about delivery.",
+    "colorLabel": "Colour {color}"
   },
   "contact": {
     "title": "Contact and info",

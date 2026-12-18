@@ -8,7 +8,7 @@ import { useQuote } from "@/components/shop/useQuote";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/format";
-import { cart, useCart } from "@/lib/cart";
+import { cart, lineKey, useCart } from "@/lib/cart";
 import { tx } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
 import { normalizeCameroonPhone } from "@/lib/phone";
@@ -87,8 +87,8 @@ export function CheckoutForm({
     setErrors((old) => ({ ...old, [k === "zoneId" ? "zone" : k]: undefined }));
   };
 
-  const live = lines.filter((l) => !unavailable.has(l.variantId));
-  const dropped = lines.filter((l) => unavailable.has(l.variantId));
+  const live = lines.filter((l) => !unavailable.has(lineKey(l)));
+  const dropped = lines.filter((l) => unavailable.has(lineKey(l)));
   const subtotal = live.reduce((s, l) => s + l.price * l.qty, 0);
   // No zones: the shop agrees the delivery fee and time by phone/WhatsApp.
   const agreeLater = zones.length === 0;
@@ -127,7 +127,7 @@ export function CheckoutForm({
       note,
       website,
       policyAccepted: policy,
-      items: live.map((l) => ({ variantId: l.variantId, qty: l.qty })),
+      items: live.map((l) => ({ variantId: l.variantId, qty: l.qty, color: l.color })),
     });
     if (!result) return setBanner(t.errNetwork);
     if (result.ok) {
@@ -146,6 +146,7 @@ export function CheckoutForm({
       cart: t.errGeneric,
       stock: t.errStock,
       unavailable: t.errUnavailable,
+      color: t.errColor,
       tooMany: t.errTooMany,
       closed: t.closed,
       generic: t.errGeneric,
@@ -154,7 +155,7 @@ export function CheckoutForm({
       setErrors({ [result.error]: map[result.error] });
     } else {
       setBanner(map[result.error]);
-      if (result.error === "stock" || result.error === "unavailable") void refresh();
+      if (result.error === "stock" || result.error === "unavailable" || result.error === "color") void refresh();
     }
   }
 
@@ -269,18 +270,19 @@ export function CheckoutForm({
         {dropped.length ? (
           <p role="status" className="rounded-2xl bg-pink-50 p-3 text-[15px] font-bold text-pink-700">
             {fill(t.droppedItems, {
-              items: dropped.map((l) => `${tx(l.name, locale)} (${tx(l.size, locale)})`).join(", "),
+              items: dropped.map((l) => `${tx(l.name, locale)} (${[tx(l.size, locale), l.color].filter(Boolean).join(", ")})`).join(", "),
             })}
           </p>
         ) : null}
         <ul className="flex flex-col gap-2">
           {live.map((l) => (
-            <li key={l.variantId} className="flex justify-between gap-3 text-[15px]">
+            <li key={lineKey(l)} className="flex justify-between gap-3 text-[15px]">
               <span className="min-w-0">
                 <span className="font-bold">{tx(l.name, locale)}</span>
                 <span className="text-ink-muted">
                   {" "}
-                  · {fill(sizeLabel, { size: tx(l.size, locale) })} × {l.qty}
+                  · {fill(sizeLabel, { size: tx(l.size, locale) })}
+                  {l.color ? ` · ${l.color}` : null} × {l.qty}
                 </span>
               </span>
               <span className="shrink-0 font-bold tabular-nums">{formatFCFA(l.price * l.qty)}</span>

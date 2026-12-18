@@ -107,7 +107,14 @@ async function OrderData({ params }: { params: Promise<{ id: string }> }) {
                 <span className="font-bold">{pick(i.product_name_fr, i.product_name_en, "fr")}</span>
                 <span className="text-ink-muted">
                   {" "}
-                  · {pick(i.size_label_fr, i.size_label_en, "fr")} × {i.quantity}
+                  · {pick(i.size_label_fr, i.size_label_en, "fr")}
+                  {i.color ? (
+                    <>
+                      {" · "}
+                      <span className="font-bold text-pink-700">Colour: {i.color}</span>
+                    </>
+                  ) : null}{" "}
+                  × {i.quantity}
                 </span>
               </span>
               <span className="shrink-0 font-bold tabular-nums">{formatFCFA(i.unit_price * i.quantity)}</span>

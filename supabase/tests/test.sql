@@ -161,3 +161,23 @@ reset role;
 set role anon;
 select public.save_product('{}');
 reset role;
+\echo '--- T30 colours: setup (robe-rose comes in Rose and Bleu, 4 of 3-4 ans)'
+update products set colors = '{Rose,Bleu}' where id='30000000-0000-0000-0000-000000000001';
+update product_variants set stock = 4 where id='40000000-0000-0000-0000-000000000001';
+set role service_role;
+\echo '--- T31 no colour on an item with colours (expect invalid_color)'
+select public.create_order('fr','Awa','671250447',null,null,'Rue 1',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1}]',true);
+\echo '--- T32 colour it does not offer (expect invalid_color)'
+select public.create_order('fr','Awa','671250447',null,null,'Rue 1',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1,"color":"Vert"}]',true);
+\echo '--- T33 2 Rose + 2 Bleu of the same size: two lines, stock 4 -> 0'
+select public.create_order('fr','Awa','671250448',null,null,'Rue 1',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":2,"color":"Rose"},{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":2,"color":" Bleu "}]',true) ->> 'total' as total_60000;
+reset role;
+select color, quantity from order_items where color is not null order by color;
+select stock as stock_should_be_0 from product_variants where id='40000000-0000-0000-0000-000000000001';
+\echo '--- T34 1 Rose + 1 Bleu with only 1 left (expect out_of_stock: colours share the size stock)'
+update product_variants set stock = 1 where id='40000000-0000-0000-0000-000000000001';
+set role service_role;
+select public.create_order('fr','Awa','671250449',null,null,'Rue 1',null,'[{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1,"color":"Rose"},{"variant_id":"40000000-0000-0000-0000-000000000001","quantity":1,"color":"Bleu"}]',true);
+reset role;
+\echo '--- T35 more than 12 colours (expect check violation)'
+update products set colors = array_fill('x'::text, array[13]) where id='30000000-0000-0000-0000-000000000001';

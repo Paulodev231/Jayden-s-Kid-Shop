@@ -109,6 +109,7 @@ async function ProductView({ params }: { params: Promise<{ slug: string }> }) {
               locale={locale}
               product={{ id: product.id, slug: product.slug, name: product.name, price: product.price, image: product.images[0]?.path ?? null }}
               sizes={product.sizes.map((s) => ({ variantId: s.variantId, label: s.label, stock: s.stock }))}
+              colors={product.colors}
               t={t}
               common={dict.common}
               guideTitle={dict.sizeGuide.title}

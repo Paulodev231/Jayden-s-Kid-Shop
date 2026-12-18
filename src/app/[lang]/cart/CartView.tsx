@@ -8,7 +8,7 @@ import { useQuote } from "@/components/shop/useQuote";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/format";
-import { MAX_PER_LINE, cart, useCart } from "@/lib/cart";
+import { MAX_PER_LINE, cart, lineKey, useCart } from "@/lib/cart";
 import { productImageUrl, tx } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
 
@@ -50,17 +50,18 @@ export function CartView({
     );
   }
 
-  const subtotal = lines.filter((l) => !unavailable.has(l.variantId)).reduce((s, l) => s + l.price * l.qty, 0);
-  const blocked = lines.some((l) => unavailable.has(l.variantId));
+  const subtotal = lines.filter((l) => !unavailable.has(lineKey(l))).reduce((s, l) => s + l.price * l.qty, 0);
+  const blocked = lines.some((l) => unavailable.has(lineKey(l)));
 
   return (
     <div className="flex flex-col gap-5">
       <ul className="card flex flex-col divide-y divide-line rounded-[28px] px-4 sm:px-5">
         {lines.map((l) => {
           const name = tx(l.name, locale);
-          const gone = unavailable.has(l.variantId);
+          const key = lineKey(l);
+          const gone = unavailable.has(key);
           return (
-            <li key={l.variantId} className="flex gap-3 py-4">
+            <li key={key} className="flex gap-3 py-4">
               <Link
                 href={`/${locale}/p/${l.slug}`}
                 className={`relative size-22 shrink-0 overflow-hidden rounded-[18px] bg-gradient-to-b from-pink-50 to-blue-50 ${gone ? "opacity-50" : ""}`}
@@ -77,14 +78,17 @@ export function CartView({
                     <Link href={`/${locale}/p/${l.slug}`} className="line-clamp-2 font-extrabold text-ink no-underline">
                       {name}
                     </Link>
-                    <p className="text-sm text-ink-muted">{fill(t.sizeLabel, { size: tx(l.size, locale) })}</p>
+                    <p className="text-sm text-ink-muted">
+                      {fill(t.sizeLabel, { size: tx(l.size, locale) })}
+                      {l.color ? ` · ${fill(t.colorLabel, { color: l.color })}` : null}
+                    </p>
                   </div>
                   <p className="shrink-0 font-extrabold tabular-nums">{formatFCFA(l.price * l.qty)}</p>
                 </div>
                 {gone ? (
                   <p className="text-sm font-bold text-pink-700">{t.unavailable}</p>
-                ) : reduced[l.variantId] ? (
-                  <p className="text-sm font-bold text-pink-700">{fill(t.reduced, { n: reduced[l.variantId] })}</p>
+                ) : reduced[key] ? (
+                  <p className="text-sm font-bold text-pink-700">{fill(t.reduced, { n: reduced[key] })}</p>
                 ) : null}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   {!gone ? (
@@ -93,7 +97,7 @@ export function CartView({
                         type="button"
                         aria-label={`− ${name}`}
                         disabled={l.qty <= 1}
-                        onClick={() => cart.setQty(l.variantId, l.qty - 1)}
+                        onClick={() => cart.setQty(key, l.qty - 1)}
                         className="grid size-11 place-items-center text-xl font-extrabold disabled:opacity-30"
                       >
                         −
@@ -102,8 +106,8 @@ export function CartView({
                       <button
                         type="button"
                         aria-label={`+ ${name}`}
-                        disabled={l.qty >= MAX_PER_LINE || reduced[l.variantId] === l.qty}
-                        onClick={() => cart.setQty(l.variantId, l.qty + 1)}
+                        disabled={l.qty >= MAX_PER_LINE || reduced[key] === l.qty}
+                        onClick={() => cart.setQty(key, l.qty + 1)}
                         className="grid size-11 place-items-center text-xl font-extrabold disabled:opacity-30"
                       >
                         +
@@ -114,7 +118,7 @@ export function CartView({
                   )}
                   <button
                     type="button"
-                    onClick={() => cart.remove(l.variantId)}
+                    onClick={() => cart.remove(key)}
                     aria-label={fill(t.removeLabel, { name })}
                     className="min-h-11 rounded-full px-3 text-sm font-bold text-ink-muted underline underline-offset-4"
                   >

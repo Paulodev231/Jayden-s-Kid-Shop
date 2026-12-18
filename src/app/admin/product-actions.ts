@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { type ActionFailure, type ActionResult, dbFailure, guarded } from "@/lib/admin-result";
 import { requireAdmin } from "@/lib/auth";
-import { CATALOGUE_TAG, MAX_BULK_PRODUCTS, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
+import { CATALOGUE_TAG, MAX_BULK_PRODUCTS, MAX_COLORS, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { slugify } from "@/lib/slug";
 import { AGE_LIMITS, type AgeUnit, type EditorSize, HEIGHT_LIMITS, MAX_SIZES, ageLabel, ageSortKey, privateGroupName } from "@/lib/sizes";
 import { getServerSupabase } from "@/lib/supabase/server";
@@ -53,6 +53,7 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
     if (!(AUDIENCES as readonly string[]).includes(audience)) throw new InvalidInput("Girls or boys: invalid value.");
 
     const sizes = readSizes(input.sizes);
+    const colors = readColors(input.colors);
 
     if (!Array.isArray(input.images) || input.images.length > MAX_PHOTOS) {
       throw new InvalidInput(`At most ${MAX_PHOTOS} photos per product.`);
@@ -157,6 +158,21 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
     });
     if (error) return dbFailure(error);
 
+    // Colours: a plain list on the product (stock stays per size).
+    const { error: colorsError } = await supabase.from("products").update({ colors }).eq("id", id);
+    if (colorsError) {
+      // A database without the latest schema.sql has no colours column.
+      const oldDatabase = /colors/.test(colorsError.message);
+      if (!(oldDatabase && colors.length === 0)) {
+        return {
+          ok: false,
+          error: oldDatabase
+            ? "Saved, except the colours: run supabase/schema.sql again in Supabase (README step 3), then save again."
+            : "Saved, except the colours. Try saving again.",
+        };
+      }
+    }
+
     // Photos she removed: the rows are gone, now delete the files.
     const removed = ((data as { removed_paths?: string[] } | null)?.removed_paths ?? []).filter((p) =>
       p.startsWith(`products/${id}/`),
@@ -201,6 +217,17 @@ export async function saveProduct(input: Record<string, unknown>): Promise<SaveP
       cleanupFailed,
     };
   });
+}
+
+/** Colour names as she typed them ("Rose", "Bleu ciel"): trimmed, no repeats. */
+function readColors(value: unknown): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new InvalidInput("Colours: invalid list.");
+  if (value.length > MAX_COLORS) throw new InvalidInput(`At most ${MAX_COLORS} colours per product.`);
+  const colors = value.map((c, i) => text(c, `Colour ${i + 1}`, { max: 30, required: true })!.replace(/\s+/g, " "));
+  const seen = new Set(colors.map((c) => c.toLocaleLowerCase("fr")));
+  if (seen.size !== colors.length) throw new InvalidInput("The same colour is entered twice.");
+  return colors;
 }
 
 /**

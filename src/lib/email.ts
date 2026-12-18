@@ -76,7 +76,7 @@ function itemsTable({ order, items }: Loaded, lang: "fr" | "en") {
     .map((i) => {
       const name = (lang === "fr" ? i.product_name_fr || i.product_name_en : i.product_name_en || i.product_name_fr) ?? "";
       const size = (lang === "fr" ? i.size_label_fr || i.size_label_en : i.size_label_en || i.size_label_fr) ?? "";
-      return `<tr><td style="padding:6px 0">${esc(name)} · ${esc(size)} × ${i.quantity}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${formatFCFA(i.line_total ?? i.unit_price * i.quantity)}</td></tr>`;
+      return `<tr><td style="padding:6px 0">${esc(name)} · ${esc(size)}${i.color ? ` · ${esc(i.color)}` : ""} × ${i.quantity}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${formatFCFA(i.line_total ?? i.unit_price * i.quantity)}</td></tr>`;
     })
     .join("");
   const t = lang === "fr" ? { d: "Livraison", t: "Total" } : { d: "Delivery", t: "Total" };

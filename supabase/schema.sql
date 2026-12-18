@@ -176,6 +176,12 @@ alter table public.products add constraint products_ready_to_show check (
     and (coalesce(name_fr, '') <> '' or coalesce(name_en, '') <> '')
   )
 );
+-- Colours an item comes in, as the owner types them ("Rose", "Bleu ciel").
+-- Empty: no colour choice. Stock stays per size; the buyer's preferred
+-- colour is saved on the order line and checked in create_order.
+alter table public.products add column if not exists colors text[] not null default '{}';
+alter table public.products drop constraint if exists products_colors_check;
+alter table public.products add constraint products_colors_check check (cardinality(colors) <= 12);
 create index if not exists products_active_created on public.products (is_active, created_at desc);
 create index if not exists products_category on public.products (category_id);
 
@@ -312,6 +318,8 @@ create table if not exists public.order_items (
   line_total      integer generated always as (unit_price * quantity) stored
 );
 create index if not exists order_items_order on public.order_items (order_id);
+-- The buyer's preferred colour, when the item offers colours.
+alter table public.order_items add column if not exists color text check (char_length(color) <= 40);
 
 -- Status rules, timestamps and restocking, in one place.
 --   awaiting_payment -> payment_claimed | paid | cancelled
@@ -393,7 +401,7 @@ create or replace function public.create_order(
   p_delivery_zone_id        uuid,
   p_delivery_address        text,
   p_note                    text,
-  p_items                   jsonb,  -- [{"variant_id": "<uuid>", "quantity": 2}, ...]
+  p_items                   jsonb,  -- [{"variant_id": "<uuid>", "quantity": 2, "color": "Rose"}, ...]
   p_returns_policy_accepted boolean
 )
 returns jsonb
@@ -418,17 +426,23 @@ begin
     raise exception 'empty_cart';
   end if;
 
-  -- Normalised cart: one row per variant, duplicates merged.
+  -- Normalised cart: one row per variant and colour, duplicates merged.
   drop table if exists _cart;
   create temporary table _cart on commit drop as
     select (e ->> 'variant_id')::uuid as variant_id,
+           nullif(btrim(e ->> 'color'), '') as color,
            sum((e ->> 'quantity')::integer)::integer as quantity
     from jsonb_array_elements(p_items) e
-    group by 1;
+    group by 1, 2;
 
   if exists (select 1 from _cart where quantity is null or quantity < 1 or quantity > 20) then
     raise exception 'invalid_quantity';
   end if;
+
+  -- Stock is per size, whatever the colour: what each variant needs in all.
+  drop table if exists _need;
+  create temporary table _need on commit drop as
+    select variant_id, sum(quantity)::integer as quantity from _cart group by 1;
 
   -- A zone is optional: without one the fee is 0 here and the shop agrees
   -- the delivery fee and time with the customer by phone or WhatsApp.
@@ -447,14 +461,14 @@ begin
   -- Lock the rows we are about to take stock from (in id order: no deadlocks).
   perform 1
   from public.product_variants
-  where id in (select variant_id from _cart)
+  where id in (select variant_id from _need)
   order by id
   for update;
 
   -- Anything missing, hidden, or short of stock?
   select c.variant_id, pv.id as found_id, p.is_active, pv.stock, c.quantity
   into v_bad
-  from _cart c
+  from _need c
   left join public.product_variants pv on pv.id = c.variant_id
   left join public.products p on p.id = pv.product_id
   where pv.id is null or not p.is_active or pv.stock < c.quantity
@@ -466,6 +480,18 @@ begin
       raise exception 'unavailable:%', v_bad.variant_id;
     end if;
     raise exception 'out_of_stock:%', v_bad.variant_id;
+  end if;
+
+  -- A colour must be one the item offers; an item with colours needs one.
+  select c.variant_id into v_bad
+  from _cart c
+  join public.product_variants pv on pv.id = c.variant_id
+  join public.products p on p.id = pv.product_id
+  where (c.color is null and cardinality(p.colors) > 0)
+     or (c.color is not null and not (c.color = any (p.colors)))
+  limit 1;
+  if found then
+    raise exception 'invalid_color:%', v_bad.variant_id;
   end if;
 
   select sum(p.price * c.quantity)::integer
@@ -502,11 +528,11 @@ begin
 
   insert into public.order_items (
     order_id, product_id, variant_id,
-    product_name_fr, product_name_en, size_label_fr, size_label_en,
+    product_name_fr, product_name_en, size_label_fr, size_label_en, color,
     unit_price, quantity
   )
   select v_order.id, p.id, pv.id,
-         p.name_fr, p.name_en, so.label_fr, so.label_en,
+         p.name_fr, p.name_en, so.label_fr, so.label_en, c.color,
          p.price, c.quantity
   from _cart c
   join public.product_variants pv on pv.id = c.variant_id
@@ -515,7 +541,7 @@ begin
 
   update public.product_variants pv
   set stock = pv.stock - c.quantity
-  from _cart c
+  from _need c
   where pv.id = c.variant_id;
 
   return jsonb_build_object(

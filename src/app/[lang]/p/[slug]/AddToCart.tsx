@@ -7,7 +7,7 @@ import { Dialog } from "@/components/shop/Dialog";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/format";
-import { MAX_PER_LINE, cart, useCart } from "@/lib/cart";
+import { MAX_PER_LINE, cart, qtyOfSize, useCart } from "@/lib/cart";
 import { tx, type Bilingual } from "@/lib/catalogue";
 
 type Size = { variantId: string; label: Bilingual; stock: number };
@@ -16,6 +16,7 @@ export function AddToCart({
   locale,
   product,
   sizes,
+  colors,
   guide,
   t,
   common,
@@ -24,6 +25,8 @@ export function AddToCart({
   locale: Locale;
   product: { id: string; slug: string; name: Bilingual; price: number; image: string | null };
   sizes: Size[];
+  /** Colours the buyer picks from (stock is per size). Empty: no choice. */
+  colors: string[];
   /** The size table for this product, rendered on the server. */
   guide: ReactNode;
   t: Dictionary["product"];
@@ -33,17 +36,25 @@ export function AddToCart({
   const lines = useCart();
   const available = sizes.filter((s) => s.stock > 0);
   const [selected, setSelected] = useState<string | null>(available.length === 1 && sizes.length === 1 ? available[0].variantId : null);
+  const [color, setColor] = useState<string | null>(colors.length === 1 ? colors[0] : null);
   const [qty, setQty] = useState(1);
+  const colorGroup = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const group = useRef<HTMLDivElement>(null);
 
   const size = sizes.find((s) => s.variantId === selected) ?? null;
-  const inCart = size ? (lines.find((l) => l.variantId === size.variantId)?.qty ?? 0) : 0;
+  // The colours of a size share its stock.
+  const inCart = size ? qtyOfSize(lines, size.variantId) : 0;
   const maxQty = size ? Math.max(0, Math.min(size.stock, MAX_PER_LINE) - inCart) : MAX_PER_LINE;
   const soldOut = available.length === 0;
 
   function add() {
+    if (colors.length && !color) {
+      setMessage({ tone: "error", text: t.pickColorFirst });
+      colorGroup.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      return;
+    }
     if (!size) {
       setMessage({ tone: "error", text: t.pickSizeFirst });
       group.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
@@ -56,6 +67,7 @@ export function AddToCart({
         slug: product.slug,
         name: product.name,
         size: size.label,
+        color: colors.length ? color : null,
         price: product.price,
         image: product.image,
       },
@@ -68,6 +80,36 @@ export function AddToCart({
 
   return (
     <div className="flex flex-col gap-5">
+      {colors.length && !soldOut ? (
+        <div className="flex flex-col gap-3">
+          <p id="color-label" className="font-extrabold">
+            {color ? `${t.color} : ${color}` : t.chooseColor}
+          </p>
+          <div ref={colorGroup} role="radiogroup" aria-labelledby="color-label" className="flex flex-wrap gap-2">
+            {colors.map((c) => {
+              const active = c === color;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setColor(c);
+                    setMessage(null);
+                  }}
+                  className={`min-h-12 rounded-2xl px-4 text-[16px] font-extrabold transition-colors ${
+                    active ? "btn-dark" : "bg-white text-ink ring-1 ring-ink/10 hover:ring-ink/40"
+                  }`}
+                >
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <p id="size-label" className="font-extrabold">

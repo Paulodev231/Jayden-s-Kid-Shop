@@ -105,6 +105,7 @@ export type Database = {
           product_name_fr: string | null;
           quantity: number;
           size_label_en: string | null;
+          color: string | null;
           size_label_fr: string | null;
           unit_price: number;
           variant_id: string | null;
@@ -119,6 +120,7 @@ export type Database = {
           product_name_fr?: string | null;
           quantity: number;
           size_label_en?: string | null;
+          color?: string | null;
           size_label_fr?: string | null;
           unit_price: number;
           variant_id?: string | null;
@@ -132,6 +134,7 @@ export type Database = {
           product_name_fr?: string | null;
           quantity?: number;
           size_label_en?: string | null;
+          color?: string | null;
           size_label_fr?: string | null;
           unit_price?: number;
           variant_id?: string | null;
@@ -332,6 +335,7 @@ export type Database = {
       products: {
         Row: {
           audience: string | null;
+          colors: string[];
           badge: string | null;
           care_en: string | null;
           care_fr: string | null;
@@ -353,6 +357,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           audience?: string | null;
+          colors?: string[];
           badge?: string | null;
           care_en?: string | null;
           care_fr?: string | null;
@@ -373,6 +378,7 @@ export type Database = {
         };
         Update: {
           audience?: string | null;
+          colors?: string[];
           badge?: string | null;
           care_en?: string | null;
           care_fr?: string | null;

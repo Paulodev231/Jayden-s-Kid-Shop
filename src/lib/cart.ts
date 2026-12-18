@@ -17,6 +17,8 @@ export type CartLine = {
   slug: string;
   name: Bilingual;
   size: Bilingual;
+  /** The buyer's preferred colour, or null when the item has no colours. */
+  color: string | null;
   price: number;
   image: string | null;
   qty: number;
@@ -24,6 +26,9 @@ export type CartLine = {
 
 export const MAX_PER_LINE = 10;
 const KEY = "jks:cart:v1";
+
+/** One line per size and colour: the same size in two colours is two lines. */
+export const lineKey = (l: { variantId: string; color?: string | null }) => `${l.variantId}|${l.color ?? ""}`;
 const EMPTY: CartLine[] = [];
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -40,7 +45,8 @@ function isLine(x: unknown): x is CartLine {
     typeof l.slug === "string" &&
     Number.isInteger(l.price) &&
     Number.isInteger(l.qty) &&
-    l.qty > 0
+    l.qty > 0 &&
+    (l.color === undefined || l.color === null || typeof l.color === "string")
   );
 }
 
@@ -48,7 +54,8 @@ function read(): CartLine[] {
   if (cache) return cache;
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    cache = Array.isArray(parsed) ? parsed.filter(isLine).slice(0, 50) : EMPTY;
+    // Carts saved before colours existed have no `color`: read it as none.
+    cache = Array.isArray(parsed) ? parsed.filter(isLine).slice(0, 50).map((l) => ({ ...l, color: l.color ?? null })) : EMPTY;
   } catch {
     cache = EMPTY;
   }
@@ -80,6 +87,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** How many of this size are in the cart, whatever the colour (they share its stock). */
+export function qtyOfSize(lines: CartLine[], variantId: string): number {
+  return lines.reduce((n, l) => (l.variantId === variantId ? n + l.qty : n), 0);
+}
+
 /** Cart lines; empty during server rendering and the first paint. */
 export function useCart(): CartLine[] {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
@@ -90,26 +102,31 @@ export function cartCount(lines: CartLine[]): number {
 }
 
 export const cart = {
-  /** Adds qty, capped at `max` (stock) and MAX_PER_LINE. Returns the added amount. */
+  /**
+   * Adds qty, capped at `max` (stock of the size, shared by its colours) and
+   * MAX_PER_LINE. Returns the added amount.
+   */
   add(line: Omit<CartLine, "qty">, qty: number, max: number): number {
     const lines = read();
-    const existing = lines.find((l) => l.variantId === line.variantId);
+    const key = lineKey(line);
+    const existing = lines.find((l) => lineKey(l) === key);
     const current = existing?.qty ?? 0;
-    const next = Math.min(current + qty, max, MAX_PER_LINE);
+    const others = qtyOfSize(lines, line.variantId) - current;
+    const next = Math.min(current + qty, max - others, MAX_PER_LINE);
     if (next <= current) return 0;
     write(
       existing
-        ? lines.map((l) => (l.variantId === line.variantId ? { ...l, ...line, qty: next } : l))
+        ? lines.map((l) => (lineKey(l) === key ? { ...l, ...line, qty: next } : l))
         : [...lines, { ...line, qty: next }],
     );
     return next - current;
   },
-  setQty(variantId: string, qty: number) {
+  setQty(key: string, qty: number) {
     const q = Math.max(1, Math.min(MAX_PER_LINE, Math.floor(qty)));
-    write(read().map((l) => (l.variantId === variantId ? { ...l, qty: q } : l)));
+    write(read().map((l) => (lineKey(l) === key ? { ...l, qty: q } : l)));
   },
-  remove(variantId: string) {
-    write(read().filter((l) => l.variantId !== variantId));
+  remove(key: string) {
+    write(read().filter((l) => lineKey(l) !== key));
   },
   /** Applies what the server says is true now (price, stock, availability). */
   replace(lines: CartLine[]) {

@@ -43,7 +43,7 @@ async function loadOrder(token: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "id, order_number, status, cancel_reason, subtotal, delivery_fee, total, delivery_zone_name, delivery_address, expires_at, created_at, order_items(id, product_name_fr, product_name_en, size_label_fr, size_label_en, unit_price, quantity)",
+      "id, order_number, status, cancel_reason, subtotal, delivery_fee, total, delivery_zone_name, delivery_address, expires_at, created_at, order_items(*)",
     )
     .eq("access_token", token)
     .maybeSingle();
@@ -171,7 +171,8 @@ async function OrderView({ params }: { params: Promise<{ token: string }> }) {
                 <span className="font-bold">{pick(i.product_name_fr, i.product_name_en, locale)}</span>
                 <span className="text-ink-muted">
                   {" "}
-                  · {fill(t.sizeLabel, { size: pick(i.size_label_fr, i.size_label_en, locale) })} × {i.quantity}
+                  · {fill(t.sizeLabel, { size: pick(i.size_label_fr, i.size_label_en, locale) })}
+                  {i.color ? ` · ${fill(t.colorLabel, { color: i.color })}` : null} × {i.quantity}
                 </span>
               </span>
               <span className="shrink-0 font-bold tabular-nums">{formatFCFA(i.unit_price * i.quantity)}</span>

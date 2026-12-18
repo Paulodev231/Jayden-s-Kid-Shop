@@ -11,10 +11,11 @@ products, photos, sizes, the Mobile Money number and the WhatsApp number (step 1
 and the open questions in **Before opening** below.
 
 > **Already set up before?** This update **needs a database change**: run
-> `supabase/schema.sql` again (step 3, it is safe to re-run). It lets you save
-> a product with just a photo and finish it later, adds **Girls / Boys** to
-> products, and (from the last update) the WhatsApp number and optional
-> delivery zones. The code is already on `main`, so Vercel rebuilds by itself.
+> `supabase/schema.sql` again (step 3, it is safe to re-run). It adds
+> **colours** to products (and, from earlier updates, saving a product with
+> just a photo, **Girls / Boys**, the WhatsApp number and optional delivery
+> zones). The shop keeps working until you do; only saving colours waits for
+> it. The code is already on `main`, so Vercel rebuilds by itself.
 
 ---
 
@@ -276,6 +277,11 @@ straight to it. In this order:
      Customers see *3–4 ans* and the height in the item's size table and in
      the **Size guide**, which is built from your items automatically. Sizes
      are put in age order when you save.
+   - **Colours (optional)**, step 5: tap a suggestion (*+ Rose*, *+ Bleu*…) or
+     type one (*Bleu ciel*) and tap **Add**. Customers then pick their
+     preferred colour before the size, and you see it on the order
+     (*Colour: Rose*). Stock stays per size: if that colour has run out, call
+     or WhatsApp the customer. Leave it empty for a one-colour item.
    - New products are **hidden**. The **In the shop** box lists what's needed
      before one can be shown (a photo, a name, a price and sizes); the switch
      turns on once all four are ticked.

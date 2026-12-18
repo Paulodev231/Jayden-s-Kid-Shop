@@ -33,6 +33,8 @@ export type ShopProduct = {
   /** Who it is for; "both" appears under girls and boys. */
   audience: Audience | null;
   sizeGroupId: string;
+  /** Colours the buyer picks from; empty means no colour choice. */
+  colors: string[];
   createdAt: string;
   images: { path: string; width: number | null; height: number | null }[];
   /** In size order (size_options.position), never alphabetical. */
@@ -183,6 +185,8 @@ export async function loadCatalogue(): Promise<Catalogue> {
         categoryId: p.category_id,
         audience: p.audience === "girls" || p.audience === "boys" || p.audience === "both" ? p.audience : null,
         sizeGroupId: size_group_id,
+        // Undefined on a database without the latest schema.sql.
+        colors: Array.isArray(p.colors) ? p.colors : [],
         createdAt: p.created_at,
         images: [...p.product_images]
           .sort((a, b) => a.position - b.position)

@@ -18,7 +18,7 @@ const TOKEN = /^[0-9a-f]{64}$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MAX_LINES = 30;
 
-type CartInput = { variantId: string; qty: number }[];
+type CartInput = { variantId: string; qty: number; color: string | null }[];
 
 function cleanCart(value: unknown): CartInput | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LINES) return null;
@@ -27,7 +27,9 @@ function cleanCart(value: unknown): CartInput | null {
     const r = (row ?? {}) as Record<string, unknown>;
     if (typeof r.variantId !== "string" || !UUID.test(r.variantId)) return null;
     if (!Number.isInteger(r.qty) || (r.qty as number) < 1 || (r.qty as number) > 20) return null;
-    lines.push({ variantId: r.variantId.toLowerCase(), qty: r.qty as number });
+    if (r.color !== undefined && r.color !== null && (typeof r.color !== "string" || r.color.trim().length > 40)) return null;
+    const color = typeof r.color === "string" && r.color.trim() ? r.color.trim() : null;
+    lines.push({ variantId: r.variantId.toLowerCase(), qty: r.qty as number, color });
   }
   return lines;
 }
@@ -36,6 +38,8 @@ function cleanCart(value: unknown): CartInput | null {
 
 export type QuoteLine = {
   variantId: string;
+  color: string | null;
+  /** False when the item is gone, hidden, sold out, or no longer in this colour. */
   available: boolean;
   stock: number;
   price: number;
@@ -56,7 +60,8 @@ export async function quoteCart(items: unknown): Promise<{ ok: true; lines: Quot
   const { data, error } = await getPublicSupabase()
     .from("product_variants")
     .select(
-      "id, stock, size_options(label_fr, label_en), products(id, slug, name_fr, name_en, price, is_active, product_images(storage_path, position))",
+      // products(*): still works before the latest schema.sql (no colors column).
+      "id, stock, size_options(label_fr, label_en), products(*, product_images(storage_path, position))",
     )
     .in(
       "id",
@@ -73,6 +78,7 @@ export async function quoteCart(items: unknown): Promise<{ ok: true; lines: Quot
       if (!v || !p || !p.is_active || p.price === null) {
         return {
           variantId: c.variantId,
+          color: c.color,
           available: false,
           stock: 0,
           price: 0,
@@ -84,9 +90,12 @@ export async function quoteCart(items: unknown): Promise<{ ok: true; lines: Quot
         };
       }
       const image = [...p.product_images].sort((a, b) => a.position - b.position)[0]?.storage_path ?? null;
+      const colors: string[] = Array.isArray(p.colors) ? p.colors : [];
+      const colorOk = c.color ? colors.includes(c.color) : colors.length === 0;
       return {
         variantId: v.id,
-        available: v.stock > 0,
+        color: c.color,
+        available: v.stock > 0 && colorOk,
         stock: v.stock,
         price: p.price,
         productId: p.id,
@@ -111,6 +120,7 @@ export type PlaceOrderError =
   | "cart"
   | "stock"
   | "unavailable"
+  | "color"
   | "tooMany"
   | "closed"
   | "generic";
@@ -169,7 +179,7 @@ export async function placeOrder(input: Record<string, unknown>): Promise<PlaceO
     p_delivery_zone_id: (zoneId || null) as string,
     p_delivery_address: address,
     p_note: note || "",
-    p_items: cart.map((c) => ({ variant_id: c.variantId, quantity: c.qty })),
+    p_items: cart.map((c) => ({ variant_id: c.variantId, quantity: c.qty, color: c.color })),
     p_returns_policy_accepted: true,
   });
 
@@ -177,6 +187,7 @@ export async function placeOrder(input: Record<string, unknown>): Promise<PlaceO
     const m = error.message ?? "";
     if (m.startsWith("out_of_stock")) return { ok: false, error: "stock" };
     if (m.startsWith("unavailable")) return { ok: false, error: "unavailable" };
+    if (m.startsWith("invalid_color")) return { ok: false, error: "color" };
     if (m.includes("invalid_delivery_zone")) return { ok: false, error: "zone" };
     if (m.includes("empty_cart") || m.includes("invalid_quantity")) return { ok: false, error: "cart" };
     console.error("[order] create_order failed", error.code, m);

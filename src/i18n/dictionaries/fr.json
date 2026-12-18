@@ -127,7 +127,10 @@
     "decrease": "Diminuer la quantité",
     "increase": "Augmenter la quantité",
     "askWhatsapp": "Une question ? Écrivez-nous",
-    "waAbout": "Bonjour, j'ai une question sur cet article : {name} ({url})"
+    "waAbout": "Bonjour, j'ai une question sur cet article : {name} ({url})",
+    "color": "Couleur",
+    "chooseColor": "Choisissez une couleur",
+    "pickColorFirst": "Choisissez d'abord une couleur."
   },
   "sizeGuide": {
     "title": "Guide des tailles",
@@ -157,7 +160,8 @@
     "reduced": "Il n'en reste que {n} : quantité ajustée.",
     "updating": "Mise à jour…",
     "sizeLabel": "Taille {size}",
-    "eyebrow": "Votre sélection"
+    "eyebrow": "Votre sélection",
+    "colorLabel": "Couleur {color}"
   },
   "checkout": {
     "title": "Finaliser la commande",
@@ -196,7 +200,8 @@
     "emptyCart": "Votre panier est vide.",
     "deliveryLater": "À convenir par téléphone",
     "deliveryAgreed": "Pas de frais de livraison à payer maintenant : nous vous appelons ou vous écrivons sur WhatsApp pour convenir du prix et du délai de livraison.",
-    "eyebrow": "Dernière étape"
+    "eyebrow": "Dernière étape",
+    "errColor": "Une couleur choisie n'est plus disponible. Votre panier a été mis à jour."
   },
   "order": {
     "title": "Commande {n}",
@@ -245,7 +250,8 @@
     "notFound": "Commande introuvable. Vérifiez le lien reçu ou appelez-nous.",
     "waAbout": "Bonjour, j'ai une question sur ma commande {ref}.",
     "deliveryAgreed": "À convenir par téléphone ou WhatsApp",
-    "amountNote": "Ce montant couvre les articles. Nous vous contactons pour la livraison."
+    "amountNote": "Ce montant couvre les articles. Nous vous contactons pour la livraison.",
+    "colorLabel": "Couleur {color}"
   },
   "contact": {
     "title": "Contact et infos",

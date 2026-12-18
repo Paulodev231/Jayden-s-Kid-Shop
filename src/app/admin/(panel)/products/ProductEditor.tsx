@@ -9,7 +9,7 @@ import { PhotoList } from "@/components/admin/PhotoList";
 import { SaveBar } from "@/components/admin/SaveBar";
 import { Button, ErrorNote, NETWORK_ERROR, PlusIcon, Select, Sheet, Stepper, TextArea, Toggle } from "@/components/admin/ui";
 import { type StoredPhoto, savablePhotos, usePhotos } from "@/components/admin/usePhotos";
-import { PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
+import { MAX_COLORS, PRODUCT_IMAGES_BUCKET } from "@/lib/catalogue";
 import { formatFCFA } from "@/lib/money";
 import { type AgeUnit, type EditorSize, MAX_SIZES, type SizeRow, ageLabel, nextSizeRow, toSizeRow } from "@/lib/sizes";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -38,6 +38,8 @@ export type EditorProduct = {
   audience: string | null;
   is_active: boolean;
   sizes: EditorSize[];
+  /** Missing on a database without the latest schema.sql. */
+  colors?: string[];
   images: StoredPhoto[];
 };
 
@@ -56,12 +58,13 @@ type Form = {
   care_fr: string;
   care_en: string;
   sizes: SizeRow[];
+  colors: string[];
 };
 
-type TextKey = Exclude<keyof Form, "is_active" | "sizes">;
+type TextKey = Exclude<keyof Form, "is_active" | "sizes" | "colors">;
 
 type Draft = {
-  v: 3;
+  v: 4;
   id: string;
   at: number;
   form: Form;
@@ -89,6 +92,7 @@ function toForm(product: EditorProduct | null): Form {
     care_fr: product?.care_fr ?? "",
     care_en: product?.care_en ?? "",
     sizes: toRows(product?.sizes ?? []),
+    colors: product?.colors ?? [],
   };
 }
 
@@ -98,7 +102,7 @@ function readDraft(key: string): Draft | null {
   try {
     const raw = localStorage.getItem(key);
     const draft = raw ? (JSON.parse(raw) as Draft) : null;
-    return draft?.v === 3 ? draft : null;
+    return draft?.v === 4 ? draft : null;
   } catch {
     return null;
   }
@@ -157,7 +161,7 @@ export function ProductEditor({
       try {
         if (!dirty) return localStorage.removeItem(key);
         const draft: Draft = {
-          v: 3,
+          v: 4,
           id,
           at: Date.now(),
           form,
@@ -430,6 +434,14 @@ export function ProductEditor({
         ) : null}
       </Section>
 
+      <Section
+        step={5}
+        title="Colours (optional)"
+        text="Leave empty if it comes in one colour. Customers pick the colour they prefer; stock stays per size."
+      >
+        <ColorList colors={form.colors} onChange={(colors) => set("colors", colors)} />
+      </Section>
+
       <details
         className="group rounded-[24px] bg-white shadow-soft ring-1 ring-line"
         open={moreFilled || undefined}
@@ -545,6 +557,85 @@ export function ProductEditor({
         onSave={onSave}
       />
     </form>
+  );
+}
+
+/** Common colours, one tap to add. In French: the shop's main language. */
+const COLOR_SUGGESTIONS = ["Rose", "Bleu", "Blanc", "Jaune", "Rouge", "Vert", "Noir", "Gris", "Beige", "Multicolore"];
+
+function ColorList({ colors, onChange }: { colors: string[]; onChange: (colors: string[]) => void }) {
+  const [typed, setTyped] = useState("");
+  const has = (c: string) => colors.some((x) => x.toLocaleLowerCase("fr") === c.toLocaleLowerCase("fr"));
+  const full = colors.length >= MAX_COLORS;
+  const add = (c: string) => {
+    const name = c.trim().replace(/\s+/g, " ").slice(0, 30);
+    if (name && !has(name) && !full) onChange([...colors, name]);
+    setTyped("");
+  };
+  const suggestions = COLOR_SUGGESTIONS.filter((c) => !has(c));
+  return (
+    <div className="flex flex-col gap-4">
+      {colors.length ? (
+        <ul className="flex flex-wrap gap-2" aria-label="Colours of this item">
+          {colors.map((c) => (
+            <li key={c} className="flex items-center rounded-full bg-blue-50 pl-4 font-extrabold text-blue-700 ring-1 ring-blue-200">
+              {c}
+              <button
+                type="button"
+                onClick={() => onChange(colors.filter((x) => x !== c))}
+                aria-label={`Remove colour ${c}`}
+                className="grid size-11 place-items-center rounded-full text-lg"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[15px] text-ink-muted">No colours: customers just pick a size.</p>
+      )}
+      {!full ? (
+        <>
+          <div className="flex gap-2">
+            <input
+              id="color-new"
+              aria-label="New colour"
+              placeholder="Type a colour, e.g. Bleu ciel"
+              maxLength={30}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add(typed);
+                }
+              }}
+              className="h-13 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4 text-base outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            />
+            <Button variant="secondary" className="shrink-0 px-5" disabled={!typed.trim()} onClick={() => add(typed)}>
+              Add
+            </Button>
+          </div>
+          {suggestions.length ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-bold text-ink-muted">Or tap to add:</p>
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => add(c)}
+                    className="min-h-11 rounded-full bg-white px-4 text-[15px] font-bold text-ink ring-1 ring-line hover:ring-ink/40"
+                  >
+                    + {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }
 
